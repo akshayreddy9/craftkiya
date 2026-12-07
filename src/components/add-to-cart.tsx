@@ -7,7 +7,7 @@ import { Camera, Check, ShoppingBag, X } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import { PriceTag } from "@/components/price-tag";
 import type { Variant } from "@/lib/catalog";
-import { savePhoto, validatePhoto } from "@/lib/photo-store";
+import { isLowResolution, lowResMessage, savePhoto, validatePhoto } from "@/lib/photo-store";
 
 type CardProduct = { slug: string; title: string; image: string };
 
@@ -52,7 +52,7 @@ export function CustomizeSheet() {
       await savePhoto(prompt.itemId, file);
       updateItem(prompt.itemId, { photoName: file.name });
       setSavedName(file.name);
-      setError("");
+      setError((await isLowResolution(file)) ? lowResMessage : "");
     } catch {
       setError("We couldn’t read that photo. Please try another one.");
     } finally {

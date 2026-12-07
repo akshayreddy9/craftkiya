@@ -20,7 +20,12 @@ export function useCartPhoto(id: string, version = 0) {
   return state;
 }
 
-export function CartPhoto({ id, focus, version }: { id: string; focus?: { x: number; y: number }; version?: number }) {
-  const { url } = useCartPhoto(id, version);
-  return <div className="cart-thumb">{url && <Image src={url} alt="" fill sizes="64px" unoptimized style={{ objectFit: "cover", objectPosition: focus ? `${focus.x}% ${focus.y}%` : "center" }} />}</div>;
+/** The customer's photo, or the product's own picture (marked "Photo later") when none is attached yet. */
+export function CartPhoto({ id, focus, version, fallback }: { id: string; focus?: { x: number; y: number }; version?: number; fallback?: string | null }) {
+  const { url, loaded } = useCartPhoto(id, version);
+  const showFallback = loaded && !url && fallback;
+  return <div className="cart-thumb">
+    {url && <Image src={url} alt="" fill sizes="64px" unoptimized style={{ objectFit: "cover", objectPosition: focus ? `${focus.x}% ${focus.y}%` : "center" }} />}
+    {showFallback && <><Image src={fallback} alt="" fill sizes="64px" style={{ objectFit: "cover" }} /><span className="cart-thumb-tag">Photo later</span></>}
+  </div>;
 }

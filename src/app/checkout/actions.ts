@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { adminEmail, emails, sendEmail } from "@/lib/email";
 import { markOrderPaid, preparePayment, type PaymentLaunch } from "@/lib/orders";
 import { verifyCheckoutSignature } from "@/lib/payments/razorpay";
+import { withinRateLimit } from "@/lib/rate-limit";
 
 export type CheckoutInput = {
   idempotencyKey: string;
@@ -12,6 +13,7 @@ export type CheckoutInput = {
   contact: { name: string; phone: string };
   shipping: { line1: string; line2: string; landmark: string; city: string; state: string; pincode: string };
   giftNote: string;
+  couponCode?: string;
 };
 export type PlaceOrderResult =
   | { ok: true; orderId: string; orderNumber: string; total: number; payment: PaymentLaunch | null; paymentError?: string }
@@ -26,7 +28,36 @@ const rpcErrors: Record<string, string> = {
   variant_unavailable: "One of the options in your bag is no longer available. Please remove it and choose again.",
   missing_reference_photo: "We couldn’t find one of your uploaded photos. Please re-attach it and try again.",
   not_authenticated: "Your session has expired. Please sign in again.",
+  coupon_invalid: "That coupon code isn’t valid. Check the spelling, or remove it to continue.",
+  coupon_expired: "That coupon has expired. Remove it to continue.",
+  coupon_used_up: "That coupon has been fully used. Remove it to continue.",
+  coupon_already_used: "You’ve already used that coupon. Remove it to continue.",
+  coupon_minimum: "Your bag doesn’t reach that coupon’s minimum order yet.",
 };
+
+const couponFrom = (value: unknown) => typeof value === "string" ? value.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 30) : "";
+
+function couponMessage(message = "") {
+  const minimum = message.match(/coupon_minimum:(\d+)/);
+  if (minimum) return `This coupon needs an order of at least ₹${Number(minimum[1]).toLocaleString("en-IN")}.`;
+  const code = Object.keys(rpcErrors).find((key) => key.startsWith("coupon_") && message.includes(key));
+  return code ? rpcErrors[code] : null;
+}
+
+export type CouponPreview = { ok: true; code: string; discount: number; subtotal: number } | { ok: false; error: string };
+
+/** Checks a coupon for the signed-in customer's bag. The order itself is priced again in the database. */
+export async function previewCoupon(input: { code: string; variantIds: string[] }): Promise<CouponPreview> {
+  const code = couponFrom(input?.code);
+  const variantIds = Array.isArray(input?.variantIds) ? input.variantIds.filter((id) => typeof id === "string" && uuid.test(id)).slice(0, 10) : [];
+  if (code.length < 3 || !variantIds.length) return { ok: false, error: "Enter a coupon code." };
+  const { supabase, user } = await requireUser("/checkout");
+  if (!(await withinRateLimit("coupon", user.id))) return { ok: false, error: "Too many tries just now. Please wait a few minutes." };
+  const { data, error } = await supabase.rpc("preview_coupon", { p_code: code, p_variant_ids: variantIds });
+  const row = Array.isArray(data) ? data[0] as { code: string; discount: number; subtotal: number } | undefined : undefined;
+  if (error || !row) return { ok: false, error: couponMessage(error?.message) || "We couldn’t check that coupon just now. Please try again." };
+  return { ok: true, code: row.code, discount: row.discount, subtotal: row.subtotal };
+}
 
 function parse(input: CheckoutInput): CheckoutInput | null {
   if (!input || !uuid.test(input.idempotencyKey) || !Array.isArray(input.items) || input.items.length < 1 || input.items.length > 10) return null;
@@ -43,6 +74,7 @@ function parse(input: CheckoutInput): CheckoutInput | null {
       city: text(input.shipping?.city, 80), state: text(input.shipping?.state, 80), pincode: text(input.shipping?.pincode, 6),
     },
     giftNote: text(input.giftNote, 500),
+    couponCode: couponFrom(input.couponCode),
   };
 }
 
@@ -58,9 +90,13 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
     p_shipping: data.shipping,
     p_gift_note: data.giftNote,
     p_idempotency_key: data.idempotencyKey,
+    // Sent only when used, so checkout keeps working on a database without the coupons migration.
+    ...(data.couponCode ? { p_coupon_code: data.couponCode } : {}),
   });
   const order = Array.isArray(rows) ? rows[0] as { order_id: string; order_number: string; total_amount: number } | undefined : undefined;
   if (error || !order) {
+    const coupon = couponMessage(error?.message);
+    if (coupon) return { ok: false, error: coupon };
     const code = Object.keys(rpcErrors).find((key) => error?.message?.includes(key));
     return { ok: false, error: code ? rpcErrors[code] : "We couldn’t place your order just now. Nothing has been charged — please try again." };
   }

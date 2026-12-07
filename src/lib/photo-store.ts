@@ -37,6 +37,21 @@ export const clearPhotos = () => run("readwrite", (store) => store.clear()).catc
 export const acceptedPhotoTypes = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
 export const maxPhotoBytes = 12 * 1024 * 1024;
 
+/** Below this on the short side, faces lose detail once threaded. */
+export const minPhotoSide = 900;
+export const lowResMessage = "This photo is quite small, so fine details may be lost. A larger original (straight from your phone’s gallery, not WhatsApp) works best. You can still use it.";
+
+/** Resolves true when the photo is smaller than `minPhotoSide`. Formats the browser can’t decode (e.g. HEIC) resolve false. */
+export function isLowResolution(file: Blob) {
+  return new Promise<boolean>((resolve) => {
+    const url = URL.createObjectURL(file);
+    const probe = new window.Image();
+    probe.onload = () => { resolve(Math.min(probe.naturalWidth, probe.naturalHeight) < minPhotoSide); URL.revokeObjectURL(url); };
+    probe.onerror = () => { resolve(false); URL.revokeObjectURL(url); };
+    probe.src = url;
+  });
+}
+
 export function validatePhoto(file: File) {
   const type = file.type || (/\.(heic|heif)$/i.test(file.name) ? "image/heic" : "");
   if (!acceptedPhotoTypes.includes(type)) return "Choose a JPG, PNG, WEBP or HEIC photo.";

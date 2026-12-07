@@ -623,3 +623,31 @@
 .account-signout-row{margin-top:20px}
 @media(max-width:680px){.account-tabs{max-width:none}.details-card{padding:18px}}
 .password-change{margin-top:18px;border-top:1px solid rgba(43,42,107,.12);padding-top:14px}.password-change summary{cursor:pointer;font-weight:600;color:#2b2a6b;list-style:none}.password-change summary::before{content:"\1F512  "}.password-change[open] summary{margin-bottom:12px}
+
+/* ---- Batch 2: password toggle, email-code sign-in ---- */
+.password-field{position:relative}
+.password-field input{padding-right:46px}
+.password-toggle{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:42px;height:40px;display:grid;place-items:center;border:0;background:transparent;color:var(--muted);cursor:pointer}
+.password-toggle:hover,.password-toggle:focus-visible{color:var(--ink)}
+.auth-form .auth-alt{width:100%;margin-top:10px}
+.cart-thumb{position:relative;overflow:hidden}
+.cart-thumb-tag{position:absolute;left:0;right:0;bottom:0;padding:2px 0;background:#1f1e52cc;color:#fff;font-size:9px;font-weight:600;text-align:center;letter-spacing:.04em}
+.summary-eta{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;margin:12px 0 4px;padding:10px 12px;background:#eceaf8;color:var(--green-dark);font-size:13px}
+.summary-eta strong{grid-column:2}
+.summary-eta small{grid-column:2;color:var(--muted);font-size:11px}
+.summary-help{display:flex;align-items:center;gap:7px;margin-top:12px;color:var(--green);font-size:13px;font-weight:600}
+.summary-help:hover{color:var(--clay)}
+.visually-hidden{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.coupon-box{display:flex;gap:8px;margin:12px 0 4px}
+.coupon-box input{flex:1;min-width:0;min-height:40px;padding:8px 10px;border:1px solid var(--line);background:var(--white);font-size:13px;text-transform:uppercase}
+.coupon-box .button{min-height:40px;padding:0 14px}
+.summary-discount{color:var(--green)}
+.summary-discount .remove-line{margin:0 0 0 8px}
+.coupon-error{margin-top:4px}
+.coupon-create{margin:18px 0 22px;padding:16px 18px;background:var(--white);border:1px solid var(--line)}
+.coupon-create summary{cursor:pointer;font-weight:600;color:var(--green)}
+.coupon-form{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:0 16px;margin-top:8px;align-items:end}
+.coupon-form-wide{grid-column:1/-1}
+.coupon-form .button{grid-column:1/-1;justify-self:start;margin-top:6px}
+.coupon-note{display:block;color:var(--muted);font-size:11px}
+.table-scroll{overflow-x:auto}

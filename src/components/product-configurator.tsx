@@ -5,7 +5,7 @@ import { ArrowUpRight, Check, Hand, ImagePlus, ShieldCheck, Truck } from "lucide
 import { useCart } from "@/components/cart-provider";
 import { PriceTag } from "@/components/price-tag";
 import type { Product } from "@/lib/catalog";
-import { savePhoto, validatePhoto } from "@/lib/photo-store";
+import { isLowResolution, lowResMessage, savePhoto, validatePhoto } from "@/lib/photo-store";
 
 type Props = { product: Product; purchasable: boolean; heading?: string; showPrice?: boolean };
 
@@ -39,12 +39,7 @@ export function ProductConfigurator({ product, purchasable, heading, showPrice =
     setMessage(null);
     setPhoto(file);
     setLowRes(false);
-    // Only to warn about small photos; nothing is displayed.
-    const url = URL.createObjectURL(file);
-    const probe = new window.Image();
-    probe.onload = () => { setLowRes(Math.min(probe.naturalWidth, probe.naturalHeight) < 900); URL.revokeObjectURL(url); };
-    probe.onerror = () => URL.revokeObjectURL(url);
-    probe.src = url;
+    void isLowResolution(file).then(setLowRes);
   };
 
   const add = async () => {
@@ -76,7 +71,7 @@ export function ProductConfigurator({ product, purchasable, heading, showPrice =
       <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" aria-label="Choose your photo" onChange={(event) => selectPhoto(event.target.files?.[0])} />
       <div>{photo ? <Check className="upload-icon" size={26} /> : <ImagePlus className="upload-icon" size={26} />}<div className="upload-title">{photo ? "Photo saved" : "Upload your photo"}</div><div className="upload-help">{photo ? `${photo.name} · tap to change` : "Tap to choose, or drop it here · JPG, PNG, HEIC · up to 12 MB"}</div></div>
     </label>
-    {lowRes && <p className="photo-hint" role="status">This photo is quite small. A larger original will give the artist more detail to work from.</p>}
+    {lowRes && <p className="photo-hint" role="status">{lowResMessage}</p>}
     {photo && <details className="notes-toggle"><summary>Add a note for the artist (optional)</summary><textarea aria-label="Note for the artist" value={notes} maxLength={500} rows={2} onChange={(event) => setNotes(event.target.value)} placeholder="e.g. Leave out the person on the far left" /></details>}
 
     {showPrice && <div className="price-row"><span className="price-label">{variant.dimension} · {variant.frameFinish}<small>Free insured delivery · All taxes included</small></span><span className="price-value"><PriceTag price={variant.priceInr} compareAt={variant.compareAtInr} size="lg" /></span></div>}
