@@ -16,12 +16,33 @@ export type LandingPageData = {
   imageAlt: string;
   body: { heading: string; text: string }[];
   faqs: Faq[];
+  /** Seasonal pages: a highlighted "order by" line, hidden once `until` (YYYY-MM-DD, India time) has passed. */
+  deadline?: { text: string; until: string };
 };
 
 
 const page = (data: Omit<LandingPageData, "route">): LandingPageData => ({ ...data, route: `/${data.section}/${data.slug}` });
 
 export const landingPages: LandingPageData[] = [
+  page({
+    slug: "valentines-day-string-art-gift", section: "gifts", label: "Valentine’s Day gifts",
+    metaTitle: "Valentine’s Day String Art Portrait — Handmade Gift From Your Photo",
+    metaDescription: "A handmade string-art portrait of the two of you for Valentine’s Day. Order by 26 January for delivery before 14 February. Preview first, free insured delivery across India.",
+    eyebrow: "For 14 February", title: "A Valentine’s gift they can keep for years.",
+    description: "Turn your favourite photo of the two of you into a 24-inch portrait threaded entirely by hand. You approve a digital preview first, and it arrives ready to hang.",
+    productSlug: "double-face-string-art-portrait", image: "/art/portrait-couple-1.jpg", imageAlt: "A hand-threaded string-art portrait of a smiling couple, made as a Valentine’s gift",
+    deadline: { text: "Order by 26 January for delivery before Valentine’s Day (14 February). Later than that? WhatsApp us before ordering and we’ll tell you honestly if we can make it.", until: "2027-02-14" },
+    body: [
+      { heading: "Why it beats flowers and chocolates", text: "Roses last a week. A string-art portrait is threaded line by line over many hours and stays on the wall for years, a daily reminder of the photo you chose together." },
+      { heading: "Plan for the handmade timeline", text: "Your preview is ready in 2–3 working days. After you approve it, making takes 5–7 working days and delivery 2–6 more. That’s why we ask for Valentine’s orders by 26 January." },
+      { heading: "Make it personal", text: "Add a date, your names or a short line in “Notes for the artist”, and add a printed gift note at checkout. Tick “It’s a gift” and we’ll leave prices out of the parcel." },
+    ],
+    faqs: [
+      { question: "When should I order for Valentine’s Day?", answer: "By 26 January for delivery anywhere in India before 14 February. If it’s later, message us on WhatsApp first and we’ll check what’s possible for your pincode." },
+      { question: "Can it be delivered straight to my partner?", answer: "Yes. Enter their name, phone number and address at checkout. Order updates still come to your email, and you can choose to leave prices out of the parcel." },
+      { question: "Can I keep it a surprise?", answer: "Yes. Approve the preview yourself in your account; nothing is sent to the recipient until the finished portrait ships." },
+    ],
+  }),
   page({
     slug: "anniversary-string-art-portrait", section: "gifts", label: "Anniversary gifts",
     metaTitle: "Anniversary String Art Portrait — Handmade Gift From Your Photo",

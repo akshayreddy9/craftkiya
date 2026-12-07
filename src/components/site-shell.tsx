@@ -13,7 +13,7 @@ import { money } from "@/lib/site";
 
 type Announcement = { title: string; body: string | null; targetUrl: string | null } | null;
 
-export function SiteHeader({ announcement }: { announcement: Announcement }) {
+export function SiteHeader({ announcement, hasReviews = false }: { announcement: Announcement; hasReviews?: boolean }) {
   const { items, total, removeItem, isOpen, setIsOpen, priceFor, imageFor } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => {
@@ -30,7 +30,7 @@ export function SiteHeader({ announcement }: { announcement: Announcement }) {
     <a className="skip-link" href="#main">Skip to content</a>
     <div className="announcement">{announcement?.targetUrl ? <Link href={announcement.targetUrl}>{strip}</Link> : strip}</div>
     <header className="header"><div className="wrap header-inner"><Link className="brand" href="/" aria-label="Craftkiya home"><LogoMark size={40} className="brand-logo" /><Wordmark /></Link>
-      <nav className={`nav${menuOpen ? " open" : ""}`} aria-label="Main navigation"><Link onClick={close} href="/#collection">The collection</Link><Link onClick={close} href="/gifts">Gift ideas</Link><Link onClick={close} href="/#story">Our process</Link><Link onClick={close} href="/#reviews">Kind words</Link><Link onClick={close} href="/contact">Contact</Link></nav>
+      <nav className={`nav${menuOpen ? " open" : ""}`} aria-label="Main navigation"><Link onClick={close} href="/#collection">The collection</Link><Link onClick={close} href="/gifts">Gift ideas</Link><Link onClick={close} href="/#story">Our process</Link><Link onClick={close} href="/#reviews">{hasReviews ? "Kind words" : "Our promise"}</Link><Link onClick={close} href="/contact">Contact</Link></nav>
       <div className="header-actions"><AccountMenu /><button className="icon-button bag-button" onClick={() => setIsOpen(true)} aria-label={`Open bag, ${items.length} items`}><ShoppingBag size={20} />{items.length > 0 && <span className="bag-count" aria-hidden="true">{items.length}</span>}</button><button className="icon-button menu-button" aria-expanded={menuOpen} aria-label={menuOpen ? "Close menu" : "Open menu"} onClick={() => setMenuOpen(!menuOpen)}>{menuOpen ? <X size={20} /> : <Menu size={20} />}</button></div>
     </div></header>
     <div className={`drawer-backdrop${isOpen ? " open" : ""}`} aria-hidden={!isOpen} onMouseDown={(event) => { if (event.target === event.currentTarget) setIsOpen(false); }}><aside className="cart-drawer" role="dialog" aria-modal="true" aria-label="Your shopping bag" inert={!isOpen}><div className="drawer-head"><h2>Your bag <span>{items.length ? `(${items.length})` : ""}</span></h2><button className="close-button" onClick={() => setIsOpen(false)} aria-label="Close bag"><X size={20} /></button></div>

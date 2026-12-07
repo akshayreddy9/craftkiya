@@ -5,6 +5,8 @@ import { AddToCartButton } from "@/components/add-to-cart";
 import { PriceTag } from "@/components/price-tag";
 import type { Product } from "@/lib/catalog";
 import type { Faq, Review } from "@/lib/storefront";
+import { sizeLabel } from "@/lib/product-content";
+import { money } from "@/lib/site";
 
 const stars = (rating: number) => "★★★★★".slice(0, rating) + "☆☆☆☆☆".slice(0, 5 - rating);
 
@@ -14,7 +16,9 @@ export function ProductGrid({ products }: { products: Product[] }) {
       <Link href={`/products/${product.slug}`} className="product-image-link" aria-label={product.title}><Image className="product-image" src={product.image} alt={`${product.title} — handmade string art`} fill sizes="(max-width: 680px) 50vw, 33vw" priority={index === 0} /></Link>
       {product.badge && <span className="product-label">{product.badge}</span>}
     </div>
-    <Link href={`/products/${product.slug}`} className="product-meta product-meta-stacked"><div className="product-title">{product.title}</div><PriceTag price={product.variants[0].priceInr} compareAt={product.variants[0].compareAtInr} size="sm" /></Link>
+    <Link href={`/products/${product.slug}`} className="product-meta product-meta-stacked"><div className="product-title">{product.title}</div>{product.variants.length > 1
+      ? <span className="price-tag price-tag-sm">From <strong>{money(Math.min(...product.variants.map((variant) => variant.priceInr)))}</strong></span>
+      : <PriceTag price={product.variants[0].priceInr} compareAt={product.variants[0].compareAtInr} size="sm" />}<span className="product-size">{product.variants.length > 1 ? `${new Set(product.variants.map((variant) => variant.dimension)).size} sizes` : sizeLabel(product.variants[0].dimension)}</span></Link>
     <AddToCartButton product={{ slug: product.slug, title: product.title, image: product.image }} variant={product.variants[0]} />
   </article>)}</div>;
 }

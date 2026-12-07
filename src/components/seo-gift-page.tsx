@@ -25,6 +25,11 @@ export function landingMetadata(section: LandingPageData["section"], slug: strin
 
 export const landingParams = (section: LandingPageData["section"]) => landingPages.filter((page) => page.section === section).map((page) => ({ slug: page.slug }));
 
+/** True until the end of the given India date. Pages revalidate, so the note disappears on its own afterwards. */
+function deadlineOpen(until: string) {
+  return Date.now() < new Date(`${until}T23:59:59+05:30`).getTime();
+}
+
 export async function SeoGiftPage({ section, slug }: { section: LandingPageData["section"]; slug: string }) {
   const page = getLandingPage(section, slug);
   if (!page) notFound();
@@ -43,7 +48,7 @@ export async function SeoGiftPage({ section, slug }: { section: LandingPageData[
   return <main className="product-page"><script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structuredData)} /><div className="wrap">
     <nav className="breadcrumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> / <Link href="/gifts">{sectionNames[section]}</Link> / <span aria-current="page">{page.label}</span></nav>
     <section className="product-detail-grid"><div className="product-media"><div className="product-detail-image-wrap"><Image className="product-detail-image" src={page.image} alt={page.imageAlt} fill sizes="(max-width: 680px) 100vw, 50vw" priority /></div></div>
-      <div className="product-detail-copy"><div className="eyebrow">{page.eyebrow}</div><h1>{page.title}</h1><p>{page.description}</p><div className="product-facts"><span><Check size={13} /> Preview before making</span><span><Check size={13} /> Handmade to order</span><span><Check size={13} /> Free insured delivery</span></div>
+      <div className="product-detail-copy"><div className="eyebrow">{page.eyebrow}</div><h1>{page.title}</h1><p>{page.description}</p>{page.deadline && deadlineOpen(page.deadline.until) && <p className="deadline-note" role="note">{page.deadline.text}</p>}<div className="product-facts"><span><Check size={13} /> Preview before making</span><span><Check size={13} /> Handmade to order</span><span><Check size={13} /> Free insured delivery</span></div>
         {configured && <ProductConfigurator product={configured} purchasable={isPurchasable(configured)} heading={`Start your ${configured.title.toLowerCase()}.`} />}</div></section>
     <section className="section section-tight"><div className="prose-grid">{page.body.map((block) => <article key={block.heading}><h2>{block.heading}</h2><p>{block.text}</p></article>)}</div></section>
     <section className="section section-tight"><div className="section-heading"><div><div className="eyebrow">A simple, thoughtful process</div><h2>From your photo to their keepsake.</h2></div></div><ol className="story-steps story-steps-light"><li className="story-step"><span>01 / CHOOSE A PHOTO</span><h3>Pick your moment</h3><p>Upload the photograph that tells your story.</p></li><li className="story-step"><span>02 / APPROVE A PREVIEW</span><h3>Make it yours</h3><p>Review the digital draft in your account before the artisan begins.</p></li><li className="story-step"><span>03 / MADE BY HAND</span><h3>Ready to be kept</h3><p>Your portrait is threaded, framed and delivered with care.</p></li></ol></section>

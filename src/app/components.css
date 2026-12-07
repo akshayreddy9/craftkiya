@@ -651,3 +651,33 @@
 .coupon-form .button{grid-column:1/-1;justify-self:start;margin-top:6px}
 .coupon-note{display:block;color:var(--muted);font-size:11px}
 .table-scroll{overflow-x:auto}
+
+/* ---- Batch 3: product page ---- */
+.product-size{display:block;margin-top:3px;color:var(--muted);font-size:12px}
+.price-from{font-size:15px;color:var(--muted)}.price-from strong{color:var(--ink);font:26px var(--serif);margin-left:4px}
+.pdp-timeline{display:block;margin-top:4px;color:var(--green);font-weight:600}
+.maker-line{margin:10px 0 0;color:var(--muted);font-size:13px}.maker-line strong{color:var(--ink)}
+.variant-chips{display:grid;gap:8px;margin:14px 0;padding:0;border:0}
+.variant-chips legend{margin-bottom:6px;font-size:13px;font-weight:600}
+.variant-chip{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:11px 13px;border:1px solid var(--line);background:var(--white);cursor:pointer;font-size:13px}
+.variant-chip input{position:absolute;opacity:0;pointer-events:none}
+.variant-chip small{display:block;color:var(--muted);font-size:11px}
+.variant-chip.selected{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
+.variant-chip:has(input:focus-visible){outline:2px solid var(--green);outline-offset:2px}
+.size-note{margin:8px 0 12px;color:var(--muted);font-size:12px}.size-note a{color:var(--green);font-weight:600;text-decoration:underline}
+.photo-guide{margin:10px 0;font-size:12px;color:var(--muted)}
+.photo-guide summary{cursor:pointer;color:var(--green);font-weight:600}
+.photo-guide-cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.photo-guide-cols strong{color:var(--ink)}.photo-guide-cols ul{margin:4px 0 0;padding-left:16px}
+.whatsapp-order{margin-top:10px;display:flex}
+.timeline-note{display:flex;align-items:center;gap:6px;margin:10px 0 0;color:var(--muted);font-size:12px}
+.pdp-faq .faq-list{max-width:760px}
+@media (max-width:520px){.photo-guide-cols{grid-template-columns:1fr}}
+.catalog-hint{margin:6px 0 0;font-size:12px}
+.archived-options{margin:10px 0;font-size:13px}.archived-options summary{cursor:pointer;color:var(--muted)}
+.archived-options ul{margin:6px 0 0;padding-left:18px}.archived-options li form{display:inline;margin-left:8px}
+.approval-compare{display:grid;grid-template-columns:minmax(0,420px);gap:12px;margin:6px 0 10px}
+.approval-compare.pair{grid-template-columns:repeat(2,minmax(0,300px))}
+.approval-compare figure{margin:0}.approval-compare .approval-image{width:100%;margin:0}
+.approval-compare figcaption{margin-top:4px;color:var(--muted);font-size:12px;text-align:center}
+.deadline-note{margin:12px 0;padding:10px 12px;border-left:3px solid var(--clay);background:#fbeee6;color:#7a2e1f;font-size:13px;line-height:1.6}
