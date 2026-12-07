@@ -48,6 +48,13 @@ export default async function StudioSettingsPage({ searchParams }: { searchParam
         </div>
       </section>
 
+      <section className="studio-order settings-card"><h2>The maker</h2><p className="muted">Shown on every product page as “Handmade in India by …”. Buyers trust a named artisan. Leave the name blank to hide the line.</p>
+        <div className="field-grid">
+          <Field name="artisanName" label="Artisan name(s)" value={s.artisanName} hint="(e.g. Akshay & Priya)" />
+          <Field name="artisanNote" label="Short fact" value={s.artisanNote} hint="(optional, only if true, e.g. “about 12 hours of threading per portrait”)" />
+        </div>
+      </section>
+
       <section className="studio-order settings-card"><h2>Social media</h2><p className="muted">Paste full profile links (starting with https://). Leave blank to hide. Icons appear in the footer and Contact page.</p>
         <div className="field-grid">
           <Field name="instagram" label="Instagram" value={s.instagram} type="url" hint="https://instagram.com/…" />

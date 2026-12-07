@@ -6,6 +6,7 @@ import { adminEmail, emails, sendEmail } from "@/lib/email";
 import { markOrderPaid, preparePayment, type PaymentLaunch } from "@/lib/orders";
 import { verifyCheckoutSignature } from "@/lib/payments/razorpay";
 import { withinRateLimit } from "@/lib/rate-limit";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export type CheckoutInput = {
   idempotencyKey: string;
@@ -14,6 +15,7 @@ export type CheckoutInput = {
   shipping: { line1: string; line2: string; landmark: string; city: string; state: string; pincode: string };
   giftNote: string;
   couponCode?: string;
+  gift?: { hidePrices: boolean };
 };
 export type PlaceOrderResult =
   | { ok: true; orderId: string; orderNumber: string; total: number; payment: PaymentLaunch | null; paymentError?: string }
@@ -75,6 +77,7 @@ function parse(input: CheckoutInput): CheckoutInput | null {
     },
     giftNote: text(input.giftNote, 500),
     couponCode: couponFrom(input.couponCode),
+    gift: { hidePrices: input.gift?.hidePrices === true },
   };
 }
 
@@ -100,6 +103,9 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
     const code = Object.keys(rpcErrors).find((key) => error?.message?.includes(key));
     return { ok: false, error: code ? rpcErrors[code] : "We couldn’t place your order just now. Nothing has been charged — please try again." };
   }
+
+  // Gift options (best effort, server key only: customers can't edit orders directly).
+  if (data.gift?.hidePrices) await createSupabaseAdminClient()?.from("orders").update({ gift_options: { hidePrices: true } }).eq("id", order.order_id).eq("user_id", user.id);
 
   // Remember the phone number for next time (best effort).
   await supabase.from("profiles").update({ phone: data.contact.phone }).eq("id", user.id);

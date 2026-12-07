@@ -107,6 +107,7 @@ export function CheckoutForm({ email, defaultName, defaultPhone, prices, payment
         shipping: { line1: field("line1"), line2: field("line2"), landmark: field("landmark"), city: field("city"), state: field("state"), pincode: field("pincode") },
         giftNote: field("giftNote"),
         couponCode: activeCoupon?.code || "",
+        gift: { hidePrices: form.get("hidePrices") === "on" },
       });
       if (!result.ok) { setError(result.error); setStage("idle"); return; }
       clearCart();
@@ -140,6 +141,8 @@ export function CheckoutForm({ email, defaultName, defaultPhone, prices, payment
         <div className="field-grid"><div className="field"><label htmlFor="co-line2">Area / locality</label><input id="co-line2" name="line2" autoComplete="address-line2" maxLength={200} /></div><div className="field"><label htmlFor="co-landmark">Landmark <span>(optional)</span></label><input id="co-landmark" name="landmark" maxLength={120} /></div></div>
         <div className="field-grid field-grid-3"><div className="field"><label htmlFor="co-city">City</label><input id="co-city" name="city" autoComplete="address-level2" required minLength={2} maxLength={80} /></div><div className="field"><label htmlFor="co-state">State</label><select id="co-state" name="state" autoComplete="address-level1" required defaultValue=""><option value="" disabled>Choose…</option>{states.map((state) => <option key={state}>{state}</option>)}</select></div><div className="field"><label htmlFor="co-pincode">Pincode</label><input id="co-pincode" name="pincode" autoComplete="postal-code" inputMode="numeric" required pattern="[1-9][0-9]{5}" maxLength={6} /></div></div>
         <div className="field"><label htmlFor="co-gift">Gift note <span>(optional, printed on a card)</span></label><textarea id="co-gift" name="giftNote" rows={2} maxLength={500} placeholder="Happy anniversary, Ma and Papa — with love, Riya" /></div>
+        <label className="check-row"><input type="checkbox" name="hidePrices" /> It’s a gift: leave prices out of the parcel</label>
+        <p className="fine-print align-left">Sending it straight to them? Put their name, phone and address above; order updates still come to you.</p>
       </section>
     </div>
     <aside className="checkout-summary">

@@ -28,17 +28,24 @@ type Item = { id: string; product_title: string; variant_snapshot: Record<string
 type Order = {
   id: string; order_number: string; status: string; payment_status: string; payment_provider: string | null; payment_id: string | null; total_amount: number; created_at: string;
   contact_name: string | null; contact_email: string | null; contact_phone: string | null; gift_note: string | null; shipping_address: Record<string, string> | null;
+  coupon_code?: string | null; discount_amount?: number | null; gift_options?: { hidePrices?: boolean } | null;
   courier_awb: string | null; courier_name: string | null; tracking_url: string | null; shipment_status: string | null; order_items: Item[] | null;
 };
 
 const filters = [["active", "Needs attention"], ["pending_payment", "Awaiting payment"], ["confirmed", "To draft"], ["draft_prepared", "Awaiting approval"], ["preview_approved", "Ready to make"], ["in_production", "In production"], ["dispatched", "Dispatched"], ["delivered", "Delivered"], ["all", "All"]] as const;
+
+/** Proofs unanswered for 3+ days get flagged so the studio sends a reminder (audit CK-49). */
+function waitingLabel(createdAt: string) {
+  const days = Math.floor((Date.now() - new Date(createdAt).getTime()) / 86400000);
+  return days >= 3 ? ` for ${days} days: resend the approval email as a reminder` : "";
+}
 
 export default async function StudioOrdersPage({ searchParams }: { searchParams: Promise<{ message?: string; status?: string; q?: string }> }) {
   const { message, status = "active", q = "" } = await searchParams;
   const { supabase } = await requireAdmin();
 
   let query = supabase.from("orders")
-    .select("id,order_number,status,payment_status,payment_provider,payment_id,total_amount,created_at,contact_name,contact_email,contact_phone,gift_note,shipping_address,courier_awb,courier_name,tracking_url,shipment_status,order_items(id,product_title,variant_snapshot,unit_price,quantity,custom_reference_image_path,custom_notes,custom_artwork_approvals(id,approval_status,client_feedback,created_at,draft_image_path))")
+    .select("*,order_items(id,product_title,variant_snapshot,unit_price,quantity,custom_reference_image_path,custom_notes,custom_artwork_approvals(id,approval_status,client_feedback,created_at,draft_image_path))")
     .order("created_at", { ascending: false })
     .limit(100);
   const search = q.trim().slice(0, 40);
@@ -75,7 +82,7 @@ export default async function StudioOrdersPage({ searchParams }: { searchParams:
             <div><span className="order-id">{order.order_number} · {new Date(order.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span><strong>{order.contact_name || "Customer"}</strong><span className="muted">{order.contact_email}{order.contact_phone ? ` · ${order.contact_phone}` : ""}</span></div>
             <div className="studio-order-money"><strong>{money(order.total_amount)}</strong><span className={`status-pill payment-${order.payment_status}`}>{paymentNames[order.payment_status] || order.payment_status}{order.payment_provider ? ` · ${order.payment_provider}` : ""}</span></div>
           </div>
-          <div className="studio-order-details"><p><strong>Ship to:</strong> {[address.line1, address.line2, address.landmark, address.city, address.state, address.pincode].filter(Boolean).join(", ") || "—"}</p>{order.gift_note && <p><strong>Gift note:</strong> {order.gift_note}</p>}{order.shipment_status && <p><strong>Courier status:</strong> {order.shipment_status}</p>}</div>
+          <div className="studio-order-details"><p><strong>Ship to:</strong> {[address.line1, address.line2, address.landmark, address.city, address.state, address.pincode].filter(Boolean).join(", ") || "—"}</p>{order.gift_note && <p><strong>Gift note:</strong> {order.gift_note}</p>}{order.gift_options?.hidePrices && <p><strong>Gift:</strong> leave prices out of the parcel.</p>}{order.coupon_code && <p><strong>Coupon:</strong> {order.coupon_code} (−{money(order.discount_amount || 0)})</p>}{order.shipment_status && <p><strong>Courier status:</strong> {order.shipment_status}</p>}</div>
           {order.payment_status !== "paid" && <form action={markOrderPaidManually} className="studio-inline-form"><input type="hidden" name="orderId" value={order.id} /><input type="hidden" name="returnTo" value={returnTo} /><input name="reference" placeholder="UPI / bank reference" maxLength={120} aria-label="Payment reference" required /><button className="button button-outline" type="submit">Mark paid (offline)</button></form>}
           <form action={updateOrder} className="studio-order-form">
             <input type="hidden" name="orderId" value={order.id} /><input type="hidden" name="returnTo" value={returnTo} />
@@ -98,7 +105,7 @@ export default async function StudioOrdersPage({ searchParams }: { searchParams:
                   <strong>{item.product_title}</strong>
                   <p className="muted">{[item.variant_snapshot?.dimension, item.variant_snapshot?.frame_finish, item.variant_snapshot?.string_density].filter(Boolean).join(" · ")} · {money(item.unit_price)}{item.quantity > 1 ? ` × ${item.quantity}` : ""}</p>
                   {item.custom_notes && <p className="studio-notes">{item.custom_notes}</p>}
-                  {latest && <p className={`approval-state approval-${latest.approval_status}`}>Latest proof: {latest.approval_status === "pending" ? "awaiting customer" : latest.approval_status === "approved" ? "approved ✓" : "edit requested"}{latest.client_feedback ? ` — “${latest.client_feedback}”` : ""}{latest.draft_image_path && signed.get(latest.draft_image_path) ? <> · <a className="text-link" href={signed.get(latest.draft_image_path)} target="_blank" rel="noreferrer">view</a></> : null}</p>}
+                  {latest && <p className={`approval-state approval-${latest.approval_status}`}>Latest proof: {latest.approval_status === "pending" ? `awaiting customer${waitingLabel(latest.created_at)}` : latest.approval_status === "approved" ? "approved ✓" : "edit requested"}{latest.client_feedback ? ` — “${latest.client_feedback}”` : ""}{latest.draft_image_path && signed.get(latest.draft_image_path) ? <> · <a className="text-link" href={signed.get(latest.draft_image_path)} target="_blank" rel="noreferrer">view</a></> : null}</p>}
                   {approvals.length > 1 && <details className="earlier-drafts"><summary>Proof history ({approvals.length})</summary>{approvals.slice(1).map((approval) => <p key={approval.id} className="muted">{new Date(approval.created_at).toLocaleDateString("en-IN")} · {approval.approval_status}{approval.client_feedback ? ` — “${approval.client_feedback}”` : ""}</p>)}</details>}
                 </div>
               </div>

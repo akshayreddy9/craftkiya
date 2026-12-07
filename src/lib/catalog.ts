@@ -22,23 +22,24 @@ export type Product = {
 // each one 24-inch circle. Used when Supabase is not connected; such variants
 // have no id, so checkout stays disabled. Each product shows its own real pieces.
 const singleFacePhotos = ["/art/portrait-studio-smile.jpg", "/art/craftkiya-easel-portrait.jpg", "/art/portrait-studio-scarf.jpg", "/art/portrait-studio-glance.jpg", "/art/portrait-studio-warm.jpg"];
-const fallbackVariants = (priceInr: number, compareAtInr: number): Variant[] => [{ id: null, dimension: "24-inch circle", frameFinish: "White ring frame", stringDensity: "Single thread", priceInr, compareAtInr }];
+// No strike-through price in the fallback: a "was" price must be a real former price (audit CK-12).
+const fallbackVariants = (priceInr: number): Variant[] => [{ id: null, dimension: "24-inch circle", frameFinish: "White ring frame", stringDensity: "Single thread", priceInr, compareAtInr: null }];
 
 const fallbackCatalog: Product[] = [
   {
     id: null, slug: "single-face-string-art-portrait", title: "Single Face String Art Portrait", subtitle: "One face, threaded by hand", badge: "Perfect gift",
     description: "A 24-inch circular string-art portrait of one face (a parent, partner or friend) made from your photograph. Our artist maps your photo, then winds one continuous black thread around a ring of pins until the face appears.",
-    image: singleFacePhotos[0], images: singleFacePhotos, seoTitle: null, seoDescription: null, variants: fallbackVariants(4499, 6427),
+    image: singleFacePhotos[0], images: singleFacePhotos, seoTitle: null, seoDescription: null, variants: fallbackVariants(4499),
   },
   {
     id: null, slug: "double-face-string-art-portrait", title: "Double Face String Art Portrait", subtitle: "Two faces, one circle", badge: "For couples",
     description: "A 24-inch hand-threaded string-art portrait of you and your favourite person, made from a photo of the two of you. Perfect for anniversaries, weddings and couples.",
-    image: "/art/portrait-couple-1.jpg", images: ["/art/portrait-couple-1.jpg", "/art/portrait-couple-3.jpg", "/art/portrait-couple-2.jpg", "/art/portrait-couple-4.jpg"], seoTitle: null, seoDescription: null, variants: fallbackVariants(5999, 8570),
+    image: "/art/portrait-couple-1.jpg", images: ["/art/portrait-couple-1.jpg", "/art/portrait-couple-3.jpg", "/art/portrait-couple-2.jpg", "/art/portrait-couple-4.jpg"], seoTitle: null, seoDescription: null, variants: fallbackVariants(5999),
   },
   {
     id: null, slug: "family-string-art-portrait", title: "Family String Art Portrait", subtitle: "Everyone you love, in one frame", badge: "For families",
     description: "Bring the whole family into one 24-inch circle, hand-threaded from your family photo with one continuous black thread. Works best for three to five people standing close together.",
-    image: "/art/portrait-family-3.jpg", images: ["/art/portrait-family-3.jpg", "/art/portrait-family-2.jpg", "/art/portrait-family-5.jpg", "/art/portrait-family-1.jpg", "/art/portrait-family-4.jpg"], seoTitle: null, seoDescription: null, variants: fallbackVariants(7499, 10713),
+    image: "/art/portrait-family-3.jpg", images: ["/art/portrait-family-3.jpg", "/art/portrait-family-2.jpg", "/art/portrait-family-5.jpg", "/art/portrait-family-1.jpg", "/art/portrait-family-4.jpg"], seoTitle: null, seoDescription: null, variants: fallbackVariants(7499),
   },
 ];
 

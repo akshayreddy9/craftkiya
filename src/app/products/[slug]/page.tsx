@@ -6,10 +6,12 @@ import { BeforeAfterGallery } from "@/components/before-after";
 import { beforeAfterPairs } from "@/lib/before-after";
 import { ProductConfigurator } from "@/components/product-configurator";
 import { ProductGallery } from "@/components/product-gallery";
-import { ProductGrid, ReviewGallery } from "@/components/storefront-sections";
+import { FaqList, ProductGrid, ReviewGallery, faqJsonLd } from "@/components/storefront-sections";
 import { getProduct, getProducts, isPurchasable, optionValues, priceRange, type Product } from "@/lib/catalog";
 import { getReviews, summarizeReviews, type Review } from "@/lib/storefront";
 import { absoluteImage, absoluteUrl, brand, jsonLd, money } from "@/lib/site";
+import { getSettings, phoneDigits } from "@/lib/settings";
+import { productFaqs, sizeLabel, timelineLine } from "@/lib/product-content";
 
 export const revalidate = 300;
 export const dynamicParams = true;
@@ -36,48 +38,64 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
+const shippingDetails = {
+  "@type": "OfferShippingDetails",
+  shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "INR" },
+  shippingDestination: { "@type": "DefinedRegion", addressCountry: "IN" },
+  deliveryTime: {
+    "@type": "ShippingDeliveryTime",
+    handlingTime: { "@type": "QuantitativeValue", minValue: 7, maxValue: 10, unitCode: "DAY" },
+    transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 6, unitCode: "DAY" },
+  },
+};
+const returnPolicy = {
+  "@type": "MerchantReturnPolicy",
+  applicableCountry: "IN",
+  returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
+  merchantReturnLink: absoluteUrl("/policies/returns"),
+};
+
+/** A ProductGroup with one Product + Offer per size/frame option (audit CK-53). Ratings only from published reviews. */
 function productJsonLd(product: Product, reviews: Review[]) {
   const url = absoluteUrl(`/products/${product.slug}`);
-  const { low, high } = priceRange(product);
   const summary = summarizeReviews(reviews);
   const nextYear = new Date(Date.now() + 365 * 86400000).toISOString().slice(0, 10);
+  const images = product.images.map(absoluteImage);
+  const variesBy = [
+    ...(new Set(product.variants.map((variant) => variant.dimension)).size > 1 ? ["https://schema.org/size"] : []),
+    ...(new Set(product.variants.map((variant) => variant.frameFinish)).size > 1 ? ["https://schema.org/color"] : []),
+  ];
   return {
-    "@type": "Product",
+    "@type": "ProductGroup",
     "@id": `${url}#product`,
     name: product.title,
     description: product.description,
-    image: product.images.map(absoluteImage),
+    image: images,
     url,
-    sku: product.slug,
+    productGroupID: product.slug,
     brand: { "@type": "Brand", name: brand.name },
     material: "Thread, steel pins and wood",
-    offers: {
-      "@type": "Offer",
-      url,
-      price: low,
-      priceCurrency: "INR",
-      priceValidUntil: nextYear,
-      availability: "https://schema.org/MadeToOrder",
-      itemCondition: "https://schema.org/NewCondition",
-      seller: { "@id": absoluteUrl("/#organization") },
-      priceSpecification: { "@type": "PriceSpecification", minPrice: low, maxPrice: high, priceCurrency: "INR" },
-      shippingDetails: {
-        "@type": "OfferShippingDetails",
-        shippingRate: { "@type": "MonetaryAmount", value: 0, currency: "INR" },
-        shippingDestination: { "@type": "DefinedRegion", addressCountry: "IN" },
-        deliveryTime: {
-          "@type": "ShippingDeliveryTime",
-          handlingTime: { "@type": "QuantitativeValue", minValue: 7, maxValue: 10, unitCode: "DAY" },
-          transitTime: { "@type": "QuantitativeValue", minValue: 2, maxValue: 6, unitCode: "DAY" },
-        },
+    ...(variesBy.length ? { variesBy } : {}),
+    hasVariant: product.variants.map((variant, index) => ({
+      "@type": "Product",
+      name: `${product.title}, ${variant.dimension}, ${variant.frameFinish}`,
+      sku: variant.id || `${product.slug}-${index + 1}`,
+      image: images[0],
+      size: variant.dimension,
+      color: variant.frameFinish,
+      offers: {
+        "@type": "Offer",
+        url,
+        price: variant.priceInr,
+        priceCurrency: "INR",
+        priceValidUntil: nextYear,
+        availability: "https://schema.org/MadeToOrder",
+        itemCondition: "https://schema.org/NewCondition",
+        seller: { "@id": absoluteUrl("/#organization") },
+        shippingDetails,
+        hasMerchantReturnPolicy: returnPolicy,
       },
-      hasMerchantReturnPolicy: {
-        "@type": "MerchantReturnPolicy",
-        applicableCountry: "IN",
-        returnPolicyCategory: "https://schema.org/MerchantReturnNotPermitted",
-        merchantReturnLink: absoluteUrl("/policies/returns"),
-      },
-    },
+    })),
     ...(summary ? {
       aggregateRating: { "@type": "AggregateRating", ratingValue: summary.average, reviewCount: summary.count, bestRating: 5, worstRating: 1 },
       review: reviews.slice(0, 5).map((review) => ({ "@type": "Review", reviewRating: { "@type": "Rating", ratingValue: review.rating, bestRating: 5 }, author: { "@type": "Person", name: review.customerName }, reviewBody: review.text, datePublished: review.createdAt.slice(0, 10) })),
@@ -87,7 +105,7 @@ function productJsonLd(product: Product, reviews: Review[]) {
 
 export default async function ProductPage({ params }: Params) {
   const { slug } = await params;
-  const [product, products, allReviews] = await Promise.all([getProduct(slug), getProducts(), getReviews()]);
+  const [product, products, allReviews, settings] = await Promise.all([getProduct(slug), getProducts(), getReviews(), getSettings()]);
   if (!product) notFound();
   const reviews = allReviews.filter((review) => review.productId === product.id);
   const summary = summarizeReviews(reviews);
@@ -97,10 +115,15 @@ export default async function ProductPage({ params }: Params) {
     "@context": "https://schema.org",
     "@graph": [
       productJsonLd(product, reviews),
+      faqJsonLd(productFaqs),
       { "@type": "BreadcrumbList", itemListElement: [{ "@type": "ListItem", position: 1, name: "Home", item: absoluteUrl("/") }, { "@type": "ListItem", position: 2, name: "The collection", item: absoluteUrl("/#collection") }, { "@type": "ListItem", position: 3, name: product.title, item: absoluteUrl(`/products/${product.slug}`) }] },
     ],
   };
   const variant = product.variants[0];
+  const several = product.variants.length > 1;
+  const { low } = priceRange(product);
+  const digits = phoneDigits(settings.whatsapp);
+  const whatsapp = digits.length >= 10 ? { digits, productUrl: absoluteUrl(`/products/${product.slug}`) } : undefined;
   return <main className="product-page">
     <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structuredData)} />
     <div className="wrap">
@@ -111,8 +134,9 @@ export default async function ProductPage({ params }: Params) {
           {product.badge && <div className="eyebrow">{product.badge}</div>}
           <h1>{product.title}</h1>
           {summary && <a className="rating-link" href="#product-reviews"><span className="stars">★★★★★</span> {summary.average} · {summary.count} review{summary.count === 1 ? "" : "s"}</a>}
-          <div className="pdp-price"><PriceTag price={variant.priceInr} compareAt={variant.compareAtInr} size="lg" /><small>Inclusive of all taxes · Free insured delivery</small></div>
-          <ProductConfigurator product={product} purchasable={isPurchasable(product)} showPrice={false} />
+          <div className="pdp-price">{several ? <span className="price-from">From <strong>{money(low)}</strong></span> : <PriceTag price={variant.priceInr} compareAt={variant.compareAtInr} size="lg" />}<small>{several ? "Choose a size below · " : `${sizeLabel(variant.dimension)} · `}Inclusive of all taxes · Free insured delivery</small><small className="pdp-timeline">{timelineLine}</small></div>
+          {settings.artisanName && <p className="maker-line">Handmade in India by <strong>{settings.artisanName}</strong>{settings.artisanNote && <> · {settings.artisanNote}</>}</p>}
+          <ProductConfigurator product={product} purchasable={isPurchasable(product)} showPrice={several} whatsapp={whatsapp} detailed />
           <div className="pdp-accordions">
             <details className="pdp-accordion"><summary>Description<span aria-hidden="true">+</span></summary><div className="pdp-accordion-body">
               <p>{product.description}</p>
@@ -128,6 +152,7 @@ export default async function ProductPage({ params }: Params) {
       </div>
       {beforeAfterPairs.length > 0 && <section className="section section-tight ba-section-pdp"><div className="section-heading"><div><div className="eyebrow">From photo to thread</div><h2>See the transformation.</h2></div><p>A customer’s original photo next to the finished, hand-threaded portrait.</p></div><BeforeAfterGallery pairs={beforeAfterPairs} /></section>}
       {reviews.length > 0 && <section className="section" id="product-reviews"><div className="section-heading"><div><div className="eyebrow">Kind words</div><h2>From people who gave one.</h2></div></div><ReviewGallery reviews={reviews} /></section>}
+      <section className="section section-tight pdp-faq"><div className="section-heading"><div><div className="eyebrow">Good to know</div><h2>Questions, answered.</h2></div></div><FaqList faqs={productFaqs} /></section>
       {products.length > 1 && <section className="section section-tight"><div className="section-heading"><div><div className="eyebrow">You may also love</div><h2>More ways to keep a moment.</h2></div></div><ProductGrid products={products.filter((item) => item.slug !== product.slug)} /></section>}
     </div>
   </main>;

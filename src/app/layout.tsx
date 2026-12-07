@@ -4,7 +4,7 @@ import { SiteFooter, SiteHeader } from "@/components/site-shell";
 import { CartProvider } from "@/components/cart-provider";
 import { WhatsAppButton } from "@/components/whatsapp-button";
 import { formatPhone, getSettings, phoneDigits, socialLinks, whatsappLink } from "@/lib/settings";
-import { getBanners } from "@/lib/storefront";
+import { getBanners, getReviews } from "@/lib/storefront";
 import { getProducts } from "@/lib/catalog";
 import { absoluteUrl, brand, jsonLd, noIndex, siteUrl } from "@/lib/site";
 import "./globals.css";
@@ -28,7 +28,7 @@ const sans = DM_Sans({ subsets: ["latin"], display: "swap", variable: "--font-sa
 const serif = Playfair_Display({ subsets: ["latin"], style: ["normal", "italic"], display: "swap", variable: "--font-serif" });
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [{ announcement }, settings, products] = await Promise.all([getBanners(), getSettings(), getProducts()]);
+  const [{ announcement }, settings, products, reviews] = await Promise.all([getBanners(), getSettings(), getProducts(), getReviews()]);
   // Live prices and product pictures for the bag, so it never shows a stale price saved in the browser.
   const catalog = {
     prices: Object.fromEntries(products.flatMap((product) => product.variants.filter((variant) => variant.id).map((variant) => [variant.id as string, variant.priceInr]))),
@@ -52,7 +52,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="en-IN" data-scroll-behavior="smooth" className={`${sans.variable} ${serif.variable}`}>
       <body>
         <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(organization)} />
-        <CartProvider catalog={catalog}><SiteHeader announcement={announcement} /><div id="main">{children}</div><SiteFooter contact={contact} /></CartProvider>
+        <CartProvider catalog={catalog}><SiteHeader announcement={announcement} hasReviews={reviews.length > 0} /><div id="main">{children}</div><SiteFooter contact={contact} /></CartProvider>
         {phoneDigits(settings.whatsapp).length >= 10 && <WhatsAppButton href={contact.whatsappHref} />}
       </body>
     </html>

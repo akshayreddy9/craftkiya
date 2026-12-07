@@ -72,12 +72,28 @@ export async function saveVariant(formData: FormData) {
   const id = text(formData, "id", 36);
   const price = int(formData, "price");
   const sortOrder = int(formData, "sortOrder");
+  // Optional real former price for the strike-through; blank removes it (audit CK-12).
+  const compareRaw = text(formData, "compareAt", 10);
+  const compareAt = compareRaw ? int(formData, "compareAt") : null;
   if (!id || !Number.isSafeInteger(price) || price < 1 || price > 1_000_000) done("variant-invalid");
+  if (compareAt !== null && (!Number.isSafeInteger(compareAt) || compareAt <= price)) done("compare-invalid");
   const { supabase } = await requireAdmin();
-  const { error } = await supabase.from("product_variants").update({ price_inr: price, is_active: formData.get("isActive") === "on", sort_order: Number.isFinite(sortOrder) ? sortOrder : 0 }).eq("id", id);
+  const { error } = await supabase.from("product_variants").update({ price_inr: price, compare_at_price_inr: compareAt, is_active: formData.get("isActive") === "on", sort_order: Number.isFinite(sortOrder) ? sortOrder : 0 }).eq("id", id);
   if (error) done("save-error");
   refreshStorefront();
   done("variant-saved");
+}
+
+/** Archive hides an option from the shop and the Studio list; past orders keep their copy of it (audit CK-27). */
+export async function archiveVariant(formData: FormData) {
+  const id = text(formData, "id", 36);
+  const restore = formData.get("restore") === "1";
+  if (!id) done("variant-invalid");
+  const { supabase } = await requireAdmin();
+  const { error } = await supabase.from("product_variants").update(restore ? { archived_at: null } : { archived_at: new Date().toISOString(), is_active: false }).eq("id", id);
+  if (error) done("save-error");
+  refreshStorefront();
+  done(restore ? "variant-restored" : "variant-archived");
 }
 
 export async function addVariant(formData: FormData) {
