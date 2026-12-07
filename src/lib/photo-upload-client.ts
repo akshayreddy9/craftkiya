@@ -10,7 +10,13 @@ export async function uploadCustomerPhoto(file: Blob, request: PhotoUploadReques
   if (ticket.alreadyUploaded) return ticket.path;
   const client = createSupabasePublicClient();
   if (!client) throw new Error("Uploads aren’t available right now. Please try again shortly.");
-  const { error } = await client.storage.from("customer-reference-images").uploadToSignedUrl(ticket.path, ticket.token, file, { contentType: request.type });
-  if (error && !/exists|duplicate/i.test(error.message)) throw new Error("A photo upload failed. Please check your connection and try again.");
-  return ticket.path;
+  // Mobile connections drop out; try up to three times before giving up. A finished earlier attempt shows up as "exists".
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const { error } = await client.storage.from("customer-reference-images").uploadToSignedUrl(ticket.path, ticket.token, file, { contentType: request.type });
+      if (!error || /exists|duplicate/i.test(error.message)) return ticket.path;
+    } catch { /* network error: retry below */ }
+    if (attempt >= 3) throw new Error("A photo upload failed. Please check your connection and try again. Nothing has been charged.");
+    await new Promise((resolve) => setTimeout(resolve, attempt * 1500));
+  }
 }

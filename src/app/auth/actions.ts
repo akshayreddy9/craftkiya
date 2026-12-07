@@ -6,7 +6,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { safeNextPath, siteUrl } from "@/lib/site";
 import { withinRateLimit } from "@/lib/rate-limit";
 
-type Mode = "signin" | "signup" | "verify" | "forgot" | "reset" | "new-password";
+type Mode = "signin" | "signup" | "verify" | "forgot" | "reset" | "new-password" | "code" | "code-verify";
 
 function loginRedirect(code: string, mode: Mode, next?: string | null, email?: string): never {
   const params = new URLSearchParams({ message: code });
@@ -78,6 +78,39 @@ export async function signUpAction(formData: FormData) {
   if (error) loginRedirect(error.message.toLowerCase().includes("rate") ? "rate-limit" : "signup", "signup", next);
   if (data.session && data.user) await redirectForRole(data.user.id, next);
   loginRedirect("code-sent", "verify", next, email);
+}
+
+/**
+ * Password-free sign-in: emails a 6-digit code. New customers get an account on the spot, so a first order
+ * needs only an email address (the checkout form collects name, phone and address).
+ */
+export async function sendEmailCodeAction(formData: FormData) {
+  const next = nextFrom(formData);
+  if (!getSupabaseConfig()) loginRedirect("setup", "code", next);
+  const email = emailFrom(formData);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) loginRedirect("email-invalid", "code", next, email);
+  // Over the limit, still show the code screen: an earlier code may already be in the inbox.
+  if (!(await withinRateLimit("email", email))) loginRedirect("rate-limit", "code-verify", next, email);
+  const supabase = await createSupabaseServerClient();
+  const { error } = await supabase.auth.signInWithOtp({
+    email,
+    options: { shouldCreateUser: true, emailRedirectTo: `${siteUrl}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}` },
+  });
+  if (error) loginRedirect(error.message.toLowerCase().includes("rate") || error.status === 429 ? "rate-limit" : "code-send-failed", "code", next, email);
+  loginRedirect("email-code-sent", "code-verify", next, email);
+}
+
+/** Signs in (or finishes creating the account) with the 6-digit code from the email. */
+export async function verifyEmailCodeAction(formData: FormData) {
+  const next = nextFrom(formData);
+  const email = emailFrom(formData);
+  const code = codeFrom(formData);
+  if (!email || code.length < 6) loginRedirect("code-invalid", "code-verify", next, email);
+  if (!(await withinRateLimit("code", email))) loginRedirect("rate-limit", "code-verify", next, email);
+  const supabase = await createSupabaseServerClient();
+  const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
+  if (error || !data.user) loginRedirect("code-invalid", "code-verify", next, email);
+  await redirectForRole(data.user.id, next);
 }
 
 /** Confirms a new account with the 6-digit code from the sign-up email. */

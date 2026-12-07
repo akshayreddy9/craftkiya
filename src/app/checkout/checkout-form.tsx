@@ -3,11 +3,11 @@
 import { useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, ShieldCheck } from "lucide-react";
-import { placeOrder } from "@/app/checkout/actions";
+import { Lock, MessageCircle, ShieldCheck, Truck } from "lucide-react";
+import { placeOrder, previewCoupon } from "@/app/checkout/actions";
 import { useCart, type CartItem } from "@/components/cart-provider";
 import { useCartPhoto } from "@/components/cart-photo";
-import { getPhoto, savePhoto, validatePhoto } from "@/lib/photo-store";
+import { getPhoto, isLowResolution, lowResMessage, savePhoto, validatePhoto } from "@/lib/photo-store";
 import { uploadCustomerPhoto } from "@/lib/photo-upload-client";
 import { payWithRazorpay } from "@/lib/razorpay-client";
 import { money } from "@/lib/site";
@@ -16,7 +16,7 @@ const states = ["Andaman and Nicobar Islands", "Andhra Pradesh", "Arunachal Prad
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif" };
 const noop = () => () => {};
 
-type Props = { userId: string; email: string; defaultName: string; defaultPhone: string; prices: Record<string, number>; paymentsEnabled: boolean };
+type Props = { userId: string; email: string; defaultName: string; defaultPhone: string; prices: Record<string, number>; paymentsEnabled: boolean; deliveryEstimate: string; helpHref: string };
 
 function CheckoutLine({ item, price, onPhoto, version }: { item: CartItem; price: number | undefined; onPhoto: (file: File) => void; version: number }) {
   const { updateItem, removeItem } = useCart();
@@ -36,15 +36,23 @@ function CheckoutLine({ item, price, onPhoto, version }: { item: CartItem; price
   </article>;
 }
 
-export function CheckoutForm({ email, defaultName, defaultPhone, prices, paymentsEnabled }: Props) {
+export function CheckoutForm({ email, defaultName, defaultPhone, prices, paymentsEnabled, deliveryEstimate, helpHref }: Props) {
   const router = useRouter();
   const { items, updateItem, clearCart } = useCart();
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
   const [idempotencyKey] = useState(() => crypto.randomUUID());
   const [stage, setStage] = useState<"idle" | "uploading" | "placing" | "paying">("idle");
+  const [uploadProgress, setUploadProgress] = useState({ done: 0, total: 0 });
   const [error, setError] = useState("");
   const [photoVersions, setPhotoVersions] = useState<Record<string, number>>({});
-  const total = items.reduce((sum, item) => sum + (item.variantId ? prices[item.variantId] || 0 : 0), 0);
+  const subtotal = items.reduce((sum, item) => sum + (item.variantId ? prices[item.variantId] || 0 : 0), 0);
+  const [couponInput, setCouponInput] = useState("");
+  const [coupon, setCoupon] = useState<{ code: string; discount: number; bag: string } | null>(null);
+  const [couponState, setCouponState] = useState<{ busy: boolean; error: string }>({ busy: false, error: "" });
+  // A coupon is checked against one bag; if the bag changes, it has to be applied again.
+  const bagKey = items.map((item) => item.variantId).join(",");
+  const activeCoupon = coupon && coupon.bag === bagKey ? coupon : null;
+  const total = subtotal - (activeCoupon?.discount || 0);
   const unavailable = items.some((item) => !item.variantId || !prices[item.variantId]);
 
   const attachPhoto = async (item: CartItem, file: File) => {
@@ -54,8 +62,18 @@ export function CheckoutForm({ email, defaultName, defaultPhone, prices, payment
       await savePhoto(item.id, file);
       updateItem(item.id, { photoName: file.name });
       setPhotoVersions((current) => ({ ...current, [item.id]: (current[item.id] || 0) + 1 }));
-      setError("");
+      setError((await isLowResolution(file)) ? lowResMessage : "");
     } catch { setError("We couldn’t read that photo. Please try another file."); }
+  };
+
+  const applyCoupon = async () => {
+    if (!couponInput.trim()) return;
+    setCouponState({ busy: true, error: "" });
+    try {
+      const result = await previewCoupon({ code: couponInput, variantIds: items.map((item) => item.variantId).filter((id): id is string => Boolean(id)) });
+      if (result.ok) { setCoupon({ code: result.code, discount: result.discount, bag: bagKey }); setCouponInput(""); setCouponState({ busy: false, error: "" }); }
+      else { setCoupon(null); setCouponState({ busy: false, error: result.error }); }
+    } catch { setCouponState({ busy: false, error: "We couldn’t check that coupon just now. Please try again." }); }
   };
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
@@ -67,14 +85,19 @@ export function CheckoutForm({ email, defaultName, defaultPhone, prices, payment
     setStage("uploading");
     try {
       const uploaded: { variantId: string; referencePath: string; notes: string }[] = [];
-      for (const item of items) {
-        const blob = await getPhoto(item.id);
+      const blobs = await Promise.all(items.map((item) => getPhoto(item.id)));
+      const photoCount = blobs.filter(Boolean).length;
+      let photosDone = 0;
+      setUploadProgress({ done: 0, total: photoCount });
+      for (const [index, item] of items.entries()) {
+        const blob = blobs[index];
         const framing = item.focus.x !== 50 || item.focus.y !== 50 ? `Framing focus: ${item.focus.x}% across, ${item.focus.y}% down.` : "";
         // No photo yet ("customize later"): the customer uploads it from their account after ordering.
         if (!blob) { uploaded.push({ variantId: item.variantId as string, referencePath: "", notes: item.notes }); continue; }
         const type = blob.type || "image/jpeg";
         const path = await uploadCustomerPhoto(blob, { kind: "checkout", idempotencyKey, itemId: item.id, type: extensions[type] ? type : "image/jpeg" });
         uploaded.push({ variantId: item.variantId as string, referencePath: path, notes: [item.notes, framing].filter(Boolean).join("\n") });
+        setUploadProgress({ done: ++photosDone, total: photoCount });
       }
       setStage("placing");
       const result = await placeOrder({
@@ -83,6 +106,7 @@ export function CheckoutForm({ email, defaultName, defaultPhone, prices, payment
         contact: { name: field("name"), phone: field("phone") },
         shipping: { line1: field("line1"), line2: field("line2"), landmark: field("landmark"), city: field("city"), state: field("state"), pincode: field("pincode") },
         giftNote: field("giftNote"),
+        couponCode: activeCoupon?.code || "",
       });
       if (!result.ok) { setError(result.error); setStage("idle"); return; }
       clearCart();
@@ -122,10 +146,20 @@ export function CheckoutForm({ email, defaultName, defaultPhone, prices, payment
       <h2>Order summary</h2>
       {items.map((item) => <div className="summary-row" key={item.id}><span>{item.productTitle}<small>{item.dimension} · {item.frameFinish}</small></span><span>{item.variantId && prices[item.variantId] ? money(prices[item.variantId]) : "—"}</span></div>)}
       <div className="summary-row"><span>Insured delivery</span><span>Free</span></div>
+      {activeCoupon
+        ? <div className="summary-row summary-discount"><span>Coupon {activeCoupon.code} <button type="button" className="remove-line" onClick={() => setCoupon(null)}>Remove</button></span><span>−{money(activeCoupon.discount)}</span></div>
+        : <div className="coupon-box">
+            <label htmlFor="co-coupon" className="visually-hidden">Coupon code</label>
+            <input id="co-coupon" value={couponInput} onChange={(event) => setCouponInput(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void applyCoupon(); } }} placeholder="Coupon code" maxLength={30} autoComplete="off" autoCapitalize="characters" />
+            <button type="button" className="button button-outline" onClick={applyCoupon} disabled={couponState.busy || !couponInput.trim()}>{couponState.busy ? "Checking…" : "Apply"}</button>
+          </div>}
+      {couponState.error && !activeCoupon && <p className="form-status error coupon-error" role="alert">{couponState.error}</p>}
+      <p className="summary-eta"><Truck size={14} /> Estimated delivery <strong>{deliveryEstimate}</strong><small>Includes 2–3 days for your preview and your time to approve it.</small></p>
       <div className="summary-row summary-total"><span>Total <small>Incl. all taxes</small></span><strong>{money(total)}</strong></div>
-      <button className="button button-clay add-button" type="submit" disabled={busy || unavailable}>{stage === "uploading" ? "Uploading your photos…" : stage === "placing" ? "Placing your order…" : stage === "paying" ? "Waiting for payment…" : paymentsEnabled ? `Pay ${money(total)} securely` : "Place order"}</button>
+      <button className="button button-clay add-button" type="submit" disabled={busy || unavailable}>{stage === "uploading" ? (uploadProgress.total > 1 ? `Uploading photo ${Math.min(uploadProgress.done + 1, uploadProgress.total)} of ${uploadProgress.total}…` : "Uploading your photo…") : stage === "placing" ? "Placing your order…" : stage === "paying" ? "Waiting for payment…" : paymentsEnabled ? `Pay ${money(total)} securely` : "Place order"}</button>
       {error && <p className="form-status error" role="alert">{error}</p>}
-      <ul className="summary-promises"><li><ShieldCheck size={14} /> Digital preview for your approval before we make it</li><li><ShieldCheck size={14} /> Free remake if it arrives damaged</li><li><ShieldCheck size={14} /> {paymentsEnabled ? "UPI, cards & netbanking via Razorpay" : "We’ll send a secure payment link after review"}</li></ul>
+      <ul className="summary-promises"><li><ShieldCheck size={14} /> Digital preview for your approval before we make it</li><li><ShieldCheck size={14} /> Free remake if it arrives damaged</li><li><ShieldCheck size={14} /> {paymentsEnabled ? "UPI, cards & netbanking via Razorpay. We never see your card details" : "We’ll send a secure payment link after review"}</li><li><ShieldCheck size={14} /> Ask for changes to your preview before we start making it</li></ul>
+      {helpHref && <a className="summary-help" href={helpHref} target="_blank" rel="noreferrer"><MessageCircle size={14} /> Questions before you order? Chat with us on WhatsApp</a>}
       <p className="fine-print">By placing your order you agree to our <Link href="/policies/terms">terms</Link> and <Link href="/policies/returns">returns policy</Link>.</p>
     </aside>
   </form>;
