@@ -14,6 +14,7 @@ const messages: Record<string, [string, boolean?]> = {
   url: ["Social links must be full links starting with https://", true],
   image: ["Homepage photo must be JPG, PNG, WEBP or AVIF under 6 MB.", true],
   "missing-table": ["The settings table isn’t set up yet. Run supabase/migrations/202610290001_site_settings.sql in the Supabase SQL Editor, then save again.", true],
+  gstin: ["A GSTIN has 15 characters, starting with 2 digits (e.g. 36ABCDE1234F1Z5). Leave it blank if you don’t have one.", true],
   error: ["Couldn’t save. Please try again.", true],
 };
 
@@ -52,6 +53,9 @@ export default async function StudioSettingsPage({ searchParams }: { searchParam
         <div className="field-grid">
           <Field name="artisanName" label="Artisan name(s)" value={s.artisanName} hint="(e.g. Akshay & Priya)" />
           <Field name="artisanNote" label="Short fact" value={s.artisanNote} hint="(optional, only if true, e.g. “about 12 hours of threading per portrait”)" />
+          <Field name="artisanStory" label="Your story, for the About page" value={s.artisanStory} hint="(a few sentences in your own words; blank lines start a new paragraph)" wide rows={6} />
+          <Field name="legalName" label="Registered business name" value={s.legalName} hint="(optional, shown on the About page)" />
+          <Field name="gstin" label="GSTIN" value={s.gstin} hint="(optional, 15 characters)" />
         </div>
       </section>
 

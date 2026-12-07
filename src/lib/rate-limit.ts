@@ -14,6 +14,7 @@ export const rateRules = {
   password: { pair: { limit: 5, windowSeconds: 900 } },
   mfa: { pair: { limit: 6, windowSeconds: 600 } },
   coupon: { pair: { limit: 15, windowSeconds: 600 } },
+  reminders: { ip: { limit: 5, windowSeconds: 3600 } },
 } satisfies Record<string, { ip?: Rule; pair?: Rule }>;
 
 const hash = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 32);

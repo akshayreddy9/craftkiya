@@ -6,6 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { requireUser } from "@/lib/auth";
 import { withinRateLimit } from "@/lib/rate-limit";
 import { getSupabaseConfig } from "@/lib/supabase/env";
+import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 const imageExtensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
@@ -146,4 +147,35 @@ export async function changePassword(formData: FormData) {
   // Signs out every other session, including the temporary one used above; this device stays signed in.
   await supabase.auth.signOut({ scope: "others" });
   redirect("/account?section=details&message=password-saved");
+}
+
+/**
+ * Self-service account deletion (audit CK-34, DPDP Act 2023). Accounts with orders are kept, because order and
+ * invoice records must be retained under tax law; those customers are asked to email us so we can remove their
+ * photos and personal details by hand. Accounts without orders are deleted at once, with their uploaded photos.
+ */
+export async function deleteAccount(formData: FormData) {
+  if (String(formData.get("confirm") || "").trim().toUpperCase() !== "DELETE") redirect("/account?section=details&message=delete-confirm");
+  const { supabase, user } = await requireUser();
+  const { data: profile } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profile?.role === "admin") redirect("/account?section=details&message=delete-admin");
+  const { count } = await supabase.from("orders").select("id", { count: "exact", head: true }).eq("user_id", user.id);
+  if (count === null || count > 0) redirect("/account?section=details&message=delete-has-orders");
+  const admin = createSupabaseAdminClient();
+  if (!admin) redirect("/account?section=details&message=delete-error");
+
+  // Photos uploaded before ordering live under "<user id>/..." in the private bucket.
+  const bucket = admin.storage.from("customer-reference-images");
+  const { data: folders } = await bucket.list(user.id, { limit: 1000 });
+  const paths: string[] = [];
+  for (const entry of folders || []) {
+    if (entry.id) { paths.push(`${user.id}/${entry.name}`); continue; }
+    const { data: files } = await bucket.list(`${user.id}/${entry.name}`, { limit: 1000 });
+    paths.push(...(files || []).map((file) => `${user.id}/${entry.name}/${file.name}`));
+  }
+  if (paths.length) await bucket.remove(paths);
+  const { error } = await admin.auth.admin.deleteUser(user.id);
+  if (error) redirect("/account?section=details&message=delete-error");
+  await supabase.auth.signOut({ scope: "local" });
+  redirect("/login?message=account-deleted");
 }

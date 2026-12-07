@@ -30,11 +30,12 @@ const policies: Record<string, { title: string; description: string; updated: st
   privacy: {
     title: "Privacy policy",
     description: "How Craftkiya collects, uses and protects your personal data and photographs.",
-    updated: "27 October 2026",
+    updated: "11 December 2026",
     sections: [
       { heading: "What we collect", text: ["Your name, email address, phone number and delivery address; the photographs you upload; your order and payment status. Card and UPI details are handled by our payment provider and never reach our servers."] },
       { heading: "Your photographs", text: ["Uploaded photos are stored in a private, access-controlled storage folder. Only you and authorised studio staff can view them, through short-lived links. We never publish your photo or the finished portrait without your explicit consent, for example when you choose to share photos in a review."] },
       { heading: "How we use your data", text: ["To make and deliver your order, send you previews and updates, provide customer support and meet legal obligations. We do not sell your personal data."] },
+      { heading: "Gifting reminders", text: ["If you join our gifting reminders, we keep the email address or WhatsApp number you gave, the channels you chose, and the date and wording of your consent. We use them only to remind you before festivals and gifting dates. You can stop them at any time by replying STOP on WhatsApp, using the unsubscribe link in an email, or writing to us, and we will remove your details."] },
       { heading: "Service providers", text: ["We use Supabase (database, authentication and storage), our payment gateway, courier partners and an email delivery service. Each receives only the data needed for its role."] },
       { heading: "Your rights", text: [`You can ask us to access, correct or delete your personal data, including your photos, by writing to ${brand.email}. We will respond within 30 days.`] },
     ],
