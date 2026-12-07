@@ -10,7 +10,7 @@ import { validatePhoto } from "@/lib/photo-store";
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif" };
 
 /** Upload the reference photo for a "customize later" order line, straight to the private bucket. */
-export function PhotoUpload({ orderItemId }: { orderItemId: string; userId?: string }) {
+export function PhotoUpload({ orderItemId, replace = false }: { orderItemId: string; userId?: string; replace?: boolean }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -36,9 +36,11 @@ export function PhotoUpload({ orderItemId }: { orderItemId: string; userId?: str
     }
   };
 
-  return <div className="photo-needed">
-    <p><strong>We need your photo to begin.</strong> Upload a clear, well-lit photo and our artist will start your digital preview.</p>
-    <button className="button button-clay" type="button" onClick={() => inputRef.current?.click()} disabled={busy}><Camera size={16} /> {busy ? "Uploading…" : "Upload your photo"}</button>
+  return <div className={replace ? "photo-replace" : "photo-needed"}>
+    {replace
+      ? <p className="fine-print align-left">Found a better photo? You can change it until your preview is ready.</p>
+      : <p><strong>We need your photo to begin.</strong> Upload a clear, well-lit photo and our artist will start your digital preview.</p>}
+    <button className={replace ? "text-link" : "button button-clay"} type="button" onClick={() => inputRef.current?.click()} disabled={busy}><Camera size={16} /> {busy ? "Uploading…" : replace ? "Change photo" : "Upload your photo"}</button>
     <input ref={inputRef} type="file" hidden accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" onChange={(event) => upload(event.target.files?.[0])} />
     {error && <p className="form-status error" role="alert">{error}</p>}
   </div>;

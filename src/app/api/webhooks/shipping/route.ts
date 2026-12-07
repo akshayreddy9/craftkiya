@@ -1,7 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { NextResponse, type NextRequest } from "next/server";
-import { emails, sendEmail } from "@/lib/email";
+import { emails } from "@/lib/email";
+import { sendOrderEmail } from "@/lib/notify";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 // Shiprocket tracking webhook. Shiprocket rejects URLs containing "shiprocket",
@@ -44,10 +45,10 @@ export async function POST(request: NextRequest) {
   const courierName = String(event.courier_name || event.courier || order.courier_name || "").slice(0, 80) || null;
   await admin.from("orders").update({ shipment_status: shipmentStatus, courier_name: courierName, ...(advance ? { status: mapped } : {}) }).eq("id", order.id);
   if (advance && mapped === "dispatched" && order.contact_email) {
-    await sendEmail({ to: order.contact_email, ...emails.dispatched({ name: order.contact_name || "", orderNumber: order.order_number, awb, courier: courierName, trackingUrl: order.tracking_url }) });
+    await sendOrderEmail(order.id, "dispatched", order.contact_email, emails.dispatched({ name: order.contact_name || "", orderNumber: order.order_number, awb, courier: courierName, trackingUrl: order.tracking_url }));
   }
   if (advance && mapped === "delivered" && order.contact_email) {
-    await sendEmail({ to: order.contact_email, ...emails.delivered({ name: order.contact_name || "", orderNumber: order.order_number }) });
+    await sendOrderEmail(order.id, "delivered", order.contact_email, emails.delivered({ name: order.contact_name || "", orderNumber: order.order_number }));
   }
   revalidatePath("/studio");
   return NextResponse.json({ received: true });

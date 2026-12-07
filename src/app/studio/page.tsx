@@ -4,6 +4,7 @@ import Link from "next/link";
 import { markOrderPaidManually, requestReview, sendArtworkApprovalEmail, updateOrder, uploadArtworkPreview } from "@/app/studio/actions";
 import { ConfirmButton } from "@/components/confirm-button";
 import { allowedNext } from "@/lib/order-rules";
+import { notificationNames, type NotificationKind } from "@/lib/notify";
 import { requireAdmin } from "@/lib/auth";
 import { isEmailConfigured } from "@/lib/email";
 import { orderStatuses, paymentNames, statusNames } from "@/lib/order-status";
@@ -94,6 +95,9 @@ export default async function StudioOrdersPage({ searchParams }: { searchParams:
     refPaths.length ? supabase.storage.from("customer-reference-images").createSignedUrls(refPaths, 900) : { data: [] },
     proofPaths.length ? supabase.storage.from("approval-previews").createSignedUrls(proofPaths, 900) : { data: [] },
   ]);
+  // Each order's "sent" log (audit CK-47). Empty until the Batch 6 migration is applied.
+  const { data: notes } = orders.length ? await supabase.from("order_notifications").select("order_id,kind,ok,created_at").in("order_id", orders.map((order) => order.id)).order("created_at") : { data: [] };
+  const sentLog = (notes || []).reduce<Record<string, { kind: NotificationKind; ok: boolean; created_at: string }[]>>((acc, note) => { (acc[note.order_id] ||= []).push(note); return acc; }, {});
   const signed = new Map([...(refs.data || []), ...(proofs.data || [])].filter((entry) => entry.path && entry.signedUrl).map((entry) => [entry.path as string, entry.signedUrl as string]));
   const returnTo = `/studio?status=${encodeURIComponent(status)}${search ? `&q=${encodeURIComponent(search)}` : ""}`;
   const notice = message ? messages[message] || ["That update could not be completed. Check the details and try again.", true] : null;
@@ -120,7 +124,7 @@ export default async function StudioOrdersPage({ searchParams }: { searchParams:
             <div><span className="order-id">{order.order_number} · {new Date(order.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}</span><strong>{order.contact_name || "Customer"}</strong><span className="muted">{order.contact_email}{order.contact_phone ? ` · ${order.contact_phone}` : ""}</span></div>
             <div className="studio-order-money"><strong>{money(order.total_amount)}</strong><span className={`status-pill payment-${order.payment_status}`}>{paymentNames[order.payment_status] || order.payment_status}{order.payment_provider ? ` · ${order.payment_provider}` : ""}</span></div>
           </div>
-          <div className="studio-order-details"><p><strong>Ship to:</strong> {[address.line1, address.line2, address.landmark, address.city, address.state, address.pincode].filter(Boolean).join(", ") || "—"}</p>{order.gift_note && <p><strong>Gift note:</strong> {order.gift_note}</p>}{order.gift_options?.hidePrices && <p><strong>Gift:</strong> leave prices out of the parcel.</p>}{order.coupon_code && <p><strong>Coupon:</strong> {order.coupon_code} (−{money(order.discount_amount || 0)})</p>}{order.shipment_status && <p><strong>Courier status:</strong> {order.shipment_status}</p>}{order.status === "cancelled" && order.cancel_reason && <p className="cancel-reason"><strong>Cancelled:</strong> {order.cancel_reason}</p>}</div>
+          <div className="studio-order-details"><p><strong>Ship to:</strong> {[address.line1, address.line2, address.landmark, address.city, address.state, address.pincode].filter(Boolean).join(", ") || "—"}</p>{order.gift_note && <p><strong>Gift note:</strong> {order.gift_note}</p>}{order.gift_options?.hidePrices && <p><strong>Gift:</strong> leave prices out of the parcel.</p>}{order.coupon_code && <p><strong>Coupon:</strong> {order.coupon_code} (−{money(order.discount_amount || 0)})</p>}{order.shipment_status && <p><strong>Courier status:</strong> {order.shipment_status}</p>}{order.status === "cancelled" && order.cancel_reason && <p className="cancel-reason"><strong>Cancelled:</strong> {order.cancel_reason}</p>}{sentLog[order.id]?.length ? <p className="sent-log"><strong>Emails:</strong> {sentLog[order.id].map((note, index) => <span key={index} className={note.ok ? "" : "failed"}>{notificationNames[note.kind] || note.kind} {new Date(note.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short" })} {note.ok ? "✓" : "✗ failed"}</span>)}</p> : null}</div>
           {order.payment_status !== "paid" && <form action={markOrderPaidManually} className="studio-inline-form"><input type="hidden" name="orderId" value={order.id} /><input type="hidden" name="returnTo" value={returnTo} /><input name="reference" placeholder="UPI / bank reference" maxLength={120} aria-label="Payment reference" required /><ConfirmButton className="button button-outline" message={`Mark ${order.order_number} as paid (${money(order.total_amount)})? Only do this once the money is in the bank.`}>Mark paid (offline)</ConfirmButton></form>}
           <form action={updateOrder} className="studio-order-form">
             <input type="hidden" name="orderId" value={order.id} /><input type="hidden" name="returnTo" value={returnTo} />

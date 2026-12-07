@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/auth";
 import { adminEmail, emails, sendEmail } from "@/lib/email";
 import { markOrderPaid, preparePayment, type PaymentLaunch } from "@/lib/orders";
+import { sendOrderEmail } from "@/lib/notify";
 import { verifyCheckoutSignature } from "@/lib/payments/razorpay";
 import { withinRateLimit } from "@/lib/rate-limit";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
@@ -115,7 +116,7 @@ export async function placeOrder(input: CheckoutInput): Promise<PlaceOrderResult
   const needsPhoto = data.items.some((item) => !item.referencePath);
   const items = (lines || []).map((line) => line.product_title).join(", ") || "Portrait";
   await Promise.all([
-    user.email ? sendEmail({ to: user.email, ...emails.orderPlaced({ name: data.contact.name, orderNumber: order.order_number, total: order.total_amount, needsPhoto }) }) : Promise.resolve(false),
+    user.email ? sendOrderEmail(order.order_id, "order_placed", user.email, emails.orderPlaced({ name: data.contact.name, orderNumber: order.order_number, total: order.total_amount, needsPhoto })) : Promise.resolve(false),
     sendEmail({ to: adminEmail(), ...emails.adminNewOrder({ name: data.contact.name, phone: data.contact.phone, orderNumber: order.order_number, total: order.total_amount, items, needsPhoto }) }),
   ]);
   const payment = await preparePayment(supabase, order.order_id);

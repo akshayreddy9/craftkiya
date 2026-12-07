@@ -85,6 +85,21 @@ export const emails = {
     subject: "Your Craftkiya portrait has arrived — how do you like it?",
     html: `${heading("We hope you love it ❤️")}${hello(input.name)}<p>Your order <strong>${escapeHtml(input.orderNumber)}</strong> has been delivered. We’d love to know how it feels to see your moment in thread.</p><p>Would you share a quick review, and a photo of it on your wall? It helps other families discover handmade art.</p>${button(absoluteUrl("/account"), "Write a review")}`,
   }),
+  /** Sent when the customer approves their preview. */
+  previewApproved: (input: { name: string; orderNumber: string; productTitle: string }) => ({
+    subject: `Preview approved: your portrait is going to the making table`,
+    html: `${heading("Thank you, it’s approved!")}${hello(input.name)}<p>You’ve approved the preview for your <strong>${escapeHtml(input.productTitle)}</strong> (order <strong>${escapeHtml(input.orderNumber)}</strong>). Our artisan now places every pin and winds the thread by hand, which usually takes 5–7 working days.</p>${steps(3)}<p>We’ll email you again with tracking details as soon as it ships.</p>${button(absoluteUrl("/account"), "Follow your order")}`,
+  }),
+  /** Internal alert when a customer approves a preview or asks for changes. */
+  adminApprovalResponse: (input: { orderNumber: string; productTitle: string; customer: string; approved: boolean; feedback: string | null }) => ({
+    subject: input.approved ? `✅ Preview approved: ${input.orderNumber}` : `✏️ Changes requested: ${input.orderNumber}`,
+    html: `${heading(input.approved ? "Preview approved" : "Customer asked for changes")}${orderBox([["Order", escapeHtml(input.orderNumber)], ["Customer", escapeHtml(input.customer)], ["Item", escapeHtml(input.productTitle)]])}${input.feedback ? `<p><strong>Their note:</strong> “${escapeHtml(input.feedback)}”</p>` : ""}<p>${input.approved ? "Move the order to “Hammering & threading” when you start." : "Upload a new proof from the Studio when it’s ready."}</p>${button(absoluteUrl("/studio"), "Open the studio", "#2b2a6b")}`,
+  }),
+  /** Gifting reminder to someone who opted in (audit CK-46). Plain text from the Studio, with an unsubscribe link. */
+  reminder: (input: { subject: string; message: string; link: string; linkLabel: string; unsubscribeUrl: string }) => ({
+    subject: input.subject,
+    html: `${heading(escapeHtml(input.subject))}${input.message.split(/\n{2,}/).map((paragraph) => `<p>${escapeHtml(paragraph).replace(/\n/g, "<br>")}</p>`).join("")}${button(input.link, escapeHtml(input.linkLabel))}<p style="font-size:12px;color:#6b6a80;text-align:center">You’re getting this because you asked Craftkiya for gifting reminders. <a href="${input.unsubscribeUrl}" style="color:#6b6a80">Stop these reminders</a>.</p>`,
+  }),
   /** Internal alert to the studio for every new order. */
   adminNewOrder: (input: OrderInfo & { phone: string; items: string; needsPhoto: boolean }) => ({
     subject: `🧵 New order ${input.orderNumber} — ${money(input.total)}`,

@@ -94,7 +94,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
           const latestUrl = latest?.draft_image_path ? signed.get(latest.draft_image_path) : undefined;
           return <div className="account-item" key={item.id}>
             <div className="account-item-head">{reference && <a href={reference} target="_blank" rel="noreferrer" className="account-thumb"><Image src={reference} alt="Your reference photo" fill sizes="56px" unoptimized /></a>}<div><h4>{item.product_title}</h4><p>{[item.variant_snapshot?.dimension, item.variant_snapshot?.frame_finish, item.variant_snapshot?.string_density].filter(Boolean).join(" · ")} · {money(item.unit_price)}</p>{item.custom_notes && <p className="fine-print align-left">Your notes: {item.custom_notes}</p>}</div></div>
-            {!item.custom_reference_image_path && !latest && ["pending_payment", "confirmed"].includes(order.status) && <PhotoUpload orderItemId={item.id} userId={user.id} />}
+            {!latest && ["pending_payment", "confirmed"].includes(order.status) && <PhotoUpload orderItemId={item.id} userId={user.id} replace={Boolean(item.custom_reference_image_path)} />}
             {latest ? <section className="approval-panel"><h4>{latest.approval_status === "pending" ? "Your digital preview is ready" : "Artwork preview"}</h4>
               {approvals.length > 1 && <p className="fine-print align-left">Preview round {approvals.length}: updated with your feedback.</p>}
               {latestUrl ? <div className={`approval-compare${reference ? " pair" : ""}`}>

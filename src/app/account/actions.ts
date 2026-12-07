@@ -7,6 +7,8 @@ import { requireUser } from "@/lib/auth";
 import { withinRateLimit } from "@/lib/rate-limit";
 import { getSupabaseConfig } from "@/lib/supabase/env";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
+import { adminEmail, emails, sendEmail } from "@/lib/email";
+import { sendOrderEmail } from "@/lib/notify";
 
 const imageExtensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
@@ -25,6 +27,19 @@ export async function respondToArtworkApproval(formData: FormData) {
     .select("id");
 
   if (error || !data?.length) redirect("/account?message=approval-error");
+
+  // Tell the customer what happens next, and the studio that a reply came in (audit CK-47). Best effort.
+  const { data: approval } = await supabase.from("custom_artwork_approvals")
+    .select("order_items(product_title,order_id,orders(order_number,contact_name,contact_email))").eq("id", approvalId).maybeSingle();
+  const item = (approval?.order_items || null) as unknown as { product_title: string; order_id: string; orders: { order_number: string; contact_name: string | null; contact_email: string | null } | null } | null;
+  if (item?.orders) {
+    const approved = decision === "approved";
+    const customer = item.orders.contact_name || "Customer";
+    await Promise.all([
+      approved && item.orders.contact_email ? sendOrderEmail(item.order_id, "preview_approved", item.orders.contact_email, emails.previewApproved({ name: customer, orderNumber: item.orders.order_number, productTitle: item.product_title })) : Promise.resolve(false),
+      sendEmail({ to: adminEmail(), ...emails.adminApprovalResponse({ orderNumber: item.orders.order_number, productTitle: item.product_title, customer, approved, feedback: feedback || null }) }),
+    ]);
+  }
   revalidatePath("/account");
   revalidatePath("/studio");
   redirect(`/account?message=${decision === "approved" ? "approval-saved" : "edit-requested"}`);
@@ -96,8 +111,12 @@ export async function attachReferencePhoto(orderItemId: string, path: string): P
   if (typeof orderItemId !== "string" || typeof path !== "string" || !orderItemId || !path || path.length > 300) return { ok: false, error: "Please choose your photo again." };
   const { supabase, user } = await requireUser();
   if (!path.startsWith(`${user.id}/`)) return { ok: false, error: "Please choose your photo again." };
+  const { data: before } = await supabase.from("order_items").select("custom_reference_image_path").eq("id", orderItemId).maybeSingle();
   const { error } = await supabase.rpc("attach_reference_photo", { p_order_item_id: orderItemId, p_path: path });
   if (error) return { ok: false, error: error.message.includes("not_allowed") ? "This order’s artwork has already started, so the photo can’t be changed here. Please contact us." : "We couldn’t save your photo. Please try again." };
+  // Replaced photo (audit CK-48): remove the old file so only the photo in use is kept.
+  const previous = before?.custom_reference_image_path as string | null | undefined;
+  if (previous && previous !== path && previous.startsWith(`${user.id}/`)) await createSupabaseAdminClient()?.storage.from("customer-reference-images").remove([previous]);
   revalidatePath("/account");
   revalidatePath("/studio");
   return { ok: true };

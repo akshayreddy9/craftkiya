@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { emails, sendEmail } from "@/lib/email";
+import { emails } from "@/lib/email";
+import { sendOrderEmail } from "@/lib/notify";
 import { createRazorpayOrder, getRazorpayConfig } from "@/lib/payments/razorpay";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
@@ -66,7 +67,7 @@ export async function markOrderPaid({ paymentOrderId, paymentId, amountPaise }: 
     .update({ payment_status: "paid", payment_id: paymentId, paid_at: new Date().toISOString(), status: order.status === "pending_payment" ? "confirmed" : order.status })
     .eq("id", order.id).neq("payment_status", "paid").select("id");
   if (updated?.length && order.contact_email) {
-    await sendEmail({ to: order.contact_email, ...emails.orderConfirmed({ name: order.contact_name || "", orderNumber: order.order_number, total: order.total_amount }) });
+    await sendOrderEmail(order.id, "order_paid", order.contact_email, emails.orderConfirmed({ name: order.contact_name || "", orderNumber: order.order_number, total: order.total_amount }));
   }
   return { ok: true as const, orderId: order.id };
 }
