@@ -12,6 +12,7 @@ import { getReviews, summarizeReviews, type Review } from "@/lib/storefront";
 import { absoluteImage, absoluteUrl, brand, jsonLd, money } from "@/lib/site";
 import { getSettings, phoneDigits } from "@/lib/settings";
 import { productFaqs, sizeLabel, timelineLine } from "@/lib/product-content";
+import { landingPages } from "@/lib/landing-pages";
 
 export const revalidate = 300;
 export const dynamicParams = true;
@@ -27,8 +28,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const product = await getProduct(slug);
   if (!product) return { title: "Product not found", robots: { index: false } };
   const { low } = priceRange(product);
-  const title = product.seoTitle || `${product.title} — Handmade, from ${money(low)}`;
-  const description = product.seoDescription || `${product.description.split(". ")[0]}. Digital preview before making, free insured delivery across India.`;
+  // Titles ≤ 60 characters with " | Craftkiya"; descriptions 120–158 (audit CK-15).
+  const title = product.seoTitle || `${product.title} from Photo`;
+  const description = product.seoDescription || `Handmade ${sizeLabel(product.variants[0].dimension)} ${product.title.toLowerCase()}, threaded from your photo. Approve a preview first. Free delivery in India. From ${money(low)}.`;
   return {
     title,
     description,
@@ -121,6 +123,7 @@ export default async function ProductPage({ params }: Params) {
   };
   const variant = product.variants[0];
   const several = product.variants.length > 1;
+  const occasions = landingPages.filter((page) => page.productSlug === product.slug).slice(0, 4);
   const { low } = priceRange(product);
   const digits = phoneDigits(settings.whatsapp);
   const whatsapp = digits.length >= 10 ? { digits, productUrl: absoluteUrl(`/products/${product.slug}`) } : undefined;
@@ -152,6 +155,7 @@ export default async function ProductPage({ params }: Params) {
       </div>
       {beforeAfterPairs.length > 0 && <section className="section section-tight ba-section-pdp"><div className="section-heading"><div><div className="eyebrow">From photo to thread</div><h2>See the transformation.</h2></div><p>A customer’s original photo next to the finished, hand-threaded portrait.</p></div><BeforeAfterGallery pairs={beforeAfterPairs} /></section>}
       {reviews.length > 0 && <section className="section" id="product-reviews"><div className="section-heading"><div><div className="eyebrow">Kind words</div><h2>From people who gave one.</h2></div></div><ReviewGallery reviews={reviews} /></section>}
+      {occasions.length > 0 && <p className="inline-links popular-for">Popular for: {occasions.map((page, index) => <span key={page.route}>{index > 0 && ", "}<Link href={page.route}>{page.label.toLowerCase()}</Link></span>)}.</p>}
       <section className="section section-tight pdp-faq"><div className="section-heading"><div><div className="eyebrow">Good to know</div><h2>Questions, answered.</h2></div></div><FaqList faqs={productFaqs} /></section>
       {products.length > 1 && <section className="section section-tight"><div className="section-heading"><div><div className="eyebrow">You may also love</div><h2>More ways to keep a moment.</h2></div></div><ProductGrid products={products.filter((item) => item.slug !== product.slug)} /></section>}
     </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useSyncExternalStore, type FormEvent } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Lock, MessageCircle, ShieldCheck, Truck } from "lucide-react";
@@ -45,6 +45,9 @@ export function CheckoutForm({ email, defaultName, defaultPhone, prices, payment
   const [uploadProgress, setUploadProgress] = useState({ done: 0, total: 0 });
   const [error, setError] = useState("");
   const [photoVersions, setPhotoVersions] = useState<Record<string, number>>({});
+  const errorRef = useRef<HTMLParagraphElement>(null);
+  // Move focus to a new error so keyboard and screen-reader users hear it straight away (audit CK-65).
+  useEffect(() => { if (error) errorRef.current?.focus(); }, [error]);
   const subtotal = items.reduce((sum, item) => sum + (item.variantId ? prices[item.variantId] || 0 : 0), 0);
   const [couponInput, setCouponInput] = useState("");
   const [coupon, setCoupon] = useState<{ code: string; discount: number; bag: string } | null>(null);
@@ -159,8 +162,8 @@ export function CheckoutForm({ email, defaultName, defaultPhone, prices, payment
       {couponState.error && !activeCoupon && <p className="form-status error coupon-error" role="alert">{couponState.error}</p>}
       <p className="summary-eta"><Truck size={14} /> Estimated delivery <strong>{deliveryEstimate}</strong><small>Includes 2–3 days for your preview and your time to approve it.</small></p>
       <div className="summary-row summary-total"><span>Total <small>Incl. all taxes</small></span><strong>{money(total)}</strong></div>
-      <button className="button button-clay add-button" type="submit" disabled={busy || unavailable}>{stage === "uploading" ? (uploadProgress.total > 1 ? `Uploading photo ${Math.min(uploadProgress.done + 1, uploadProgress.total)} of ${uploadProgress.total}…` : "Uploading your photo…") : stage === "placing" ? "Placing your order…" : stage === "paying" ? "Waiting for payment…" : paymentsEnabled ? `Pay ${money(total)} securely` : "Place order"}</button>
-      {error && <p className="form-status error" role="alert">{error}</p>}
+      <button className="button button-clay add-button" type="submit" disabled={busy || unavailable} aria-describedby={error ? "checkout-error" : undefined}>{stage === "uploading" ? (uploadProgress.total > 1 ? `Uploading photo ${Math.min(uploadProgress.done + 1, uploadProgress.total)} of ${uploadProgress.total}…` : "Uploading your photo…") : stage === "placing" ? "Placing your order…" : stage === "paying" ? "Waiting for payment…" : paymentsEnabled ? `Pay ${money(total)} securely` : "Place order"}</button>
+      {error && <p ref={errorRef} tabIndex={-1} id="checkout-error" className="form-status error" role="alert">{error}</p>}
       <ul className="summary-promises"><li><ShieldCheck size={14} /> Digital preview for your approval before we make it</li><li><ShieldCheck size={14} /> Free remake if it arrives damaged</li><li><ShieldCheck size={14} /> {paymentsEnabled ? "UPI, cards & netbanking via Razorpay. We never see your card details" : "We’ll send a secure payment link after review"}</li><li><ShieldCheck size={14} /> Ask for changes to your preview before we start making it</li></ul>
       {helpHref && <a className="summary-help" href={helpHref} target="_blank" rel="noreferrer"><MessageCircle size={14} /> Questions before you order? Chat with us on WhatsApp</a>}
       <p className="fine-print">By placing your order you agree to our <Link href="/policies/terms">terms</Link> and <Link href="/policies/returns">returns policy</Link>.</p>

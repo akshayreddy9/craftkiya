@@ -36,7 +36,8 @@ export async function SeoGiftPage({ section, slug }: { section: LandingPageData[
   const [product, products, reviews] = await Promise.all([getProduct(page.productSlug), getProducts(), getReviews()]);
   const configured = product || products[0];
   const faqs = [...page.faqs, ...fallbackFaqs.slice(0, 3)];
-  const related = landingPages.filter((item) => item.route !== page.route).slice(0, 4);
+  const others = landingPages.filter((item) => item.route !== page.route);
+  const related = [...others.filter((item) => item.productSlug === page.productSlug), ...others.filter((item) => item.productSlug !== page.productSlug)].slice(0, 4);
   const structuredData = {
     "@context": "https://schema.org",
     "@graph": [
@@ -48,12 +49,13 @@ export async function SeoGiftPage({ section, slug }: { section: LandingPageData[
   return <main className="product-page"><script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(structuredData)} /><div className="wrap">
     <nav className="breadcrumbs" aria-label="Breadcrumb"><Link href="/">Home</Link> / <Link href="/gifts">{sectionNames[section]}</Link> / <span aria-current="page">{page.label}</span></nav>
     <section className="product-detail-grid"><div className="product-media"><div className="product-detail-image-wrap"><Image className="product-detail-image" src={page.image} alt={page.imageAlt} fill sizes="(max-width: 680px) 100vw, 50vw" priority /></div></div>
-      <div className="product-detail-copy"><div className="eyebrow">{page.eyebrow}</div><h1>{page.title}</h1><p>{page.description}</p>{page.deadline && deadlineOpen(page.deadline.until) && <p className="deadline-note" role="note">{page.deadline.text}</p>}<div className="product-facts"><span><Check size={13} /> Preview before making</span><span><Check size={13} /> Handmade to order</span><span><Check size={13} /> Free insured delivery</span></div>
+      <div className="product-detail-copy"><div className="eyebrow">{page.eyebrow}</div><h1>{page.h1}</h1><p className="lead-line">{page.title}</p><p>{page.description}</p>{page.deadline && deadlineOpen(page.deadline.until) && <p className="deadline-note" role="note">{page.deadline.text}</p>}<div className="product-facts"><span><Check size={13} /> Preview before making</span><span><Check size={13} /> Handmade to order</span><span><Check size={13} /> Free insured delivery</span></div>
         {configured && <ProductConfigurator product={configured} purchasable={isPurchasable(configured)} heading={`Start your ${configured.title.toLowerCase()}.`} />}</div></section>
-    <section className="section section-tight"><div className="prose-grid">{page.body.map((block) => <article key={block.heading}><h2>{block.heading}</h2><p>{block.text}</p></article>)}</div></section>
+    <section className="section section-tight"><div className="prose-grid">{page.body.map((block) => <article key={block.heading}><h2>{block.heading}</h2><p>{block.text}</p></article>)}</div>
+      {configured && <p className="inline-links">See every size and photo of the <Link href={`/products/${configured.slug}`}>{configured.title.toLowerCase()}</Link>, or browse <Link href="/gifts">all gift ideas</Link>.</p>}</section>
     <section className="section section-tight"><div className="section-heading"><div><div className="eyebrow">A simple, thoughtful process</div><h2>From your photo to their keepsake.</h2></div></div><ol className="story-steps story-steps-light"><li className="story-step"><span>01 / CHOOSE A PHOTO</span><h3>Pick your moment</h3><p>Upload the photograph that tells your story.</p></li><li className="story-step"><span>02 / APPROVE A PREVIEW</span><h3>Make it yours</h3><p>Review the digital draft in your account before the artisan begins.</p></li><li className="story-step"><span>03 / MADE BY HAND</span><h3>Ready to be kept</h3><p>Your portrait is threaded, framed and delivered with care.</p></li></ol></section>
     {reviews.length > 0 && <section className="section section-tight"><div className="section-heading"><div><div className="eyebrow">Kind words</div><h2>Stories worth keeping.</h2></div></div><ReviewGallery reviews={reviews} limit={3} /></section>}
     <section className="section section-tight"><div className="faq-grid"><div className="faq-heading"><div className="eyebrow">A few good questions</div><h2>Before you choose.</h2></div><FaqList faqs={faqs} /></div></section>
-    <section className="section section-tight"><div className="section-heading"><div><div className="eyebrow">More gift ideas</div><h2>Find the right moment.</h2></div></div><div className="link-grid">{related.map((item) => <Link className="link-card" href={item.route} key={item.route}><span>{item.label}</span><strong>{item.title}</strong></Link>)}</div></section>
+    <section className="section section-tight"><div className="section-heading"><div><div className="eyebrow">More gift ideas</div><h2>Find the right moment.</h2></div></div><div className="link-grid">{related.map((item) => <Link className="link-card" href={item.route} key={item.route}><span>{item.label}</span><strong>{item.h1}</strong></Link>)}</div></section>
   </div></main>;
 }

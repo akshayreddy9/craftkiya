@@ -4,6 +4,8 @@ export type LandingPageData = {
   slug: string;
   section: "gifts" | "custom-gifts";
   route: string;
+  /** Keyword-led page heading (audit CK-56); `title` is the emotional subheading under it. */
+  h1: string;
   /** Short label for cards and breadcrumbs. */
   label: string;
   metaTitle: string;
@@ -26,9 +28,9 @@ const page = (data: Omit<LandingPageData, "route">): LandingPageData => ({ ...da
 export const landingPages: LandingPageData[] = [
   page({
     slug: "valentines-day-string-art-gift", section: "gifts", label: "Valentine’s Day gifts",
-    metaTitle: "Valentine’s Day String Art Portrait — Handmade Gift From Your Photo",
-    metaDescription: "A handmade string-art portrait of the two of you for Valentine’s Day. Order by 26 January for delivery before 14 February. Preview first, free insured delivery across India.",
-    eyebrow: "For 14 February", title: "A Valentine’s gift they can keep for years.",
+    metaTitle: "Valentine’s Day String Art Portrait Gift",
+    metaDescription: "A handmade string-art portrait of you two for Valentine’s Day. Order by 26 January for delivery by 14 February. Preview first, free delivery in India.",
+    eyebrow: "For 14 February", h1: "Valentine’s Day String Art Portrait from Your Photo", title: "A Valentine’s gift they can keep for years.",
     description: "Turn your favourite photo of the two of you into a 24-inch portrait threaded entirely by hand. You approve a digital preview first, and it arrives ready to hang.",
     productSlug: "double-face-string-art-portrait", image: "/art/portrait-couple-1.jpg", imageAlt: "A hand-threaded string-art portrait of a smiling couple, made as a Valentine’s gift",
     deadline: { text: "Order by 26 January for delivery before Valentine’s Day (14 February). Later than that? WhatsApp us before ordering and we’ll tell you honestly if we can make it.", until: "2027-02-14" },
@@ -45,9 +47,9 @@ export const landingPages: LandingPageData[] = [
   }),
   page({
     slug: "anniversary-string-art-portrait", section: "gifts", label: "Anniversary gifts",
-    metaTitle: "Anniversary String Art Portrait — Handmade Gift From Your Photo",
+    metaTitle: "Anniversary String Art Portrait from Photo",
     metaDescription: "A handmade string-art portrait of the two of you for your anniversary. Approve a digital preview first, free insured delivery across India.",
-    eyebrow: "For the years you’ve built together", title: "An anniversary portrait, made by hand.",
+    eyebrow: "For the years you’ve built together", h1: "Anniversary String Art Portrait from Your Photo", title: "An anniversary portrait, made by hand.",
     description: "Turn a photograph you both love into a handmade 24-inch string-art portrait. Approve your digital preview, and give them a keepsake made just for your story.",
     productSlug: "double-face-string-art-portrait", image: "/art/portrait-couple-1.jpg", imageAlt: "A hand-threaded string-art portrait of a smiling couple in a 24-inch circle",
     body: [
@@ -61,9 +63,9 @@ export const landingPages: LandingPageData[] = [
   }),
   page({
     slug: "thread-art-for-couples", section: "gifts", label: "Gifts for couples",
-    metaTitle: "Thread Art for Couples — Custom Couple Portrait in String",
+    metaTitle: "Couple String Art Portrait – Thread Art Gift",
     metaDescription: "Custom thread art of you and your partner, mapped and threaded by hand from your photo. Digital preview before making, handmade in India.",
-    eyebrow: "A little piece of the two of you", title: "Your favorite person, in thread.",
+    eyebrow: "A little piece of the two of you", h1: "Couple String Art Portrait from Your Photo", title: "Your favorite person, in thread.",
     description: "Make a meaningful gift from a photograph of you together. Each couple portrait is mapped, threaded and framed by hand, with a digital preview for your approval.",
     productSlug: "double-face-string-art-portrait", image: "/art/portrait-couple-2.jpg", imageAlt: "A string-art portrait of two friends cheek to cheek, threaded by hand",
     body: [
@@ -77,9 +79,9 @@ export const landingPages: LandingPageData[] = [
   }),
   page({
     slug: "wedding-string-art-gift", section: "gifts", label: "Wedding gifts",
-    metaTitle: "Wedding String Art Gift — Personalised Portrait for the Couple",
+    metaTitle: "Wedding String Art Portrait – Handmade Gift",
     metaDescription: "A personalised wedding gift they will actually keep: a handmade string-art portrait from a photo of the couple. Preview first, free delivery in India.",
-    eyebrow: "For the first day of forever", title: "A wedding gift they will keep for a lifetime.",
+    eyebrow: "For the first day of forever", h1: "Wedding String Art Gift, Handmade from a Photo", title: "A wedding gift they will keep for a lifetime.",
     description: "Give the newlyweds a portrait made from their own photograph, threaded by hand and framed in wood. You approve the preview, we make it and deliver it — gift note included.",
     productSlug: "double-face-string-art-portrait", image: "/art/portrait-couple-3.jpg", imageAlt: "A hand-threaded string-art portrait of a couple, made as a wedding keepsake",
     body: [
@@ -93,9 +95,9 @@ export const landingPages: LandingPageData[] = [
   }),
   page({
     slug: "string-art-gift-for-parents", section: "gifts", label: "Gifts for parents",
-    metaTitle: "String Art Gift for Parents — Handmade Family Portrait",
+    metaTitle: "String Art Portrait Gift for Parents",
     metaDescription: "A handmade string-art family portrait for your parents, made from a photo you love. Approve the preview first; free insured delivery across India.",
-    eyebrow: "For the people who started it all", title: "A family portrait your parents will treasure.",
+    eyebrow: "For the people who started it all", h1: "String Art Family Portrait Gift for Parents", title: "A family portrait your parents will treasure.",
     description: "Turn an old family photograph or a recent get-together into a handmade thread portrait for your parents — for an anniversary, a milestone birthday or simply to say thank you.",
     productSlug: "family-string-art-portrait", image: "/art/portrait-family-3.jpg", imageAlt: "A string-art family portrait of parents with their baby, threaded by hand",
     body: [
@@ -109,9 +111,9 @@ export const landingPages: LandingPageData[] = [
   }),
   page({
     slug: "birthday-string-art-portrait", section: "gifts", label: "Birthday gifts",
-    metaTitle: "Birthday String Art Portrait — Personalised Handmade Gift",
+    metaTitle: "Birthday String Art Portrait from Photo",
     metaDescription: "A personalised birthday gift made by hand: a string-art portrait from their favourite photo. Digital preview first, free insured delivery in India.",
-    eyebrow: "For a birthday worth remembering", title: "A birthday gift made from their favorite photo.",
+    eyebrow: "For a birthday worth remembering", h1: "Birthday String Art Portrait from Their Photo", title: "A birthday gift made from their favorite photo.",
     description: "Skip the last-minute gift card. A handmade string-art portrait shows you thought about it — and it will still be on their wall long after the cake is gone.",
     productSlug: "single-face-string-art-portrait", image: "/art/portrait-studio-smile.jpg", imageAlt: "A hand-threaded 24-inch string-art portrait of a smiling woman",
     body: [
@@ -125,9 +127,9 @@ export const landingPages: LandingPageData[] = [
   }),
   page({
     slug: "best-friend-string-art-gift", section: "gifts", label: "Gifts for best friends",
-    metaTitle: "Best Friend Gift — Handmade String Art Portrait of You Two",
+    metaTitle: "Best Friend String Art Portrait Gift",
     metaDescription: "A best friend gift they will never forget: a handmade string-art portrait of the two of you, threaded from your favourite photo. Free delivery in India.",
-    eyebrow: "For the one who knows all your stories", title: "A best friend gift, made by hand.",
+    eyebrow: "For the one who knows all your stories", h1: "String Art Portrait Gift for Your Best Friend", title: "A best friend gift, made by hand.",
     description: "Turn your favourite photo together into a 24-inch string-art portrait. Perfect for birthdays, Friendship Day, farewells, or just because they deserve it.",
     productSlug: "double-face-string-art-portrait", image: "/art/portrait-couple-4.jpg", imageAlt: "A hand-threaded string-art portrait of two best friends smiling together",
     body: [
@@ -141,9 +143,9 @@ export const landingPages: LandingPageData[] = [
   }),
   page({
     slug: "handmade-string-art-india", section: "custom-gifts", label: "Handmade in India",
-    metaTitle: "Handmade String Art in India — Custom Portrait From Your Photo",
+    metaTitle: "Handmade String Art Portraits, Made in India",
     metaDescription: "Custom handmade 24-inch string art made in India from your photo. Approve a digital preview, and get free insured delivery nationwide.",
-    eyebrow: "Thoughtfully made in India", title: "A custom handmade gift, made from your photo.",
+    eyebrow: "Thoughtfully made in India", h1: "Handmade String Art Portraits, Made in India", title: "A custom handmade gift, made from your photo.",
     description: "Create a custom string-art portrait from a favorite photograph. Upload your photo, review the digital draft, and let an artisan make your keepsake by hand in India.",
     productSlug: "family-string-art-portrait", image: "/art/craftkiya-easel-portrait.jpg", imageAlt: "A finished Craftkiya string-art portrait on a wooden easel, handmade in India",
     body: [
@@ -157,9 +159,9 @@ export const landingPages: LandingPageData[] = [
   }),
   page({
     slug: "custom-thread-art-portrait-from-photo", section: "custom-gifts", label: "Thread art from a photo",
-    metaTitle: "Custom Thread Art Portrait From Your Photo — Made by Hand",
+    metaTitle: "Custom Thread Art Portrait from Your Photo",
     metaDescription: "Upload a photo and get a custom thread-art portrait, mapped by an artist and threaded by hand. See a digital preview before we begin.",
-    eyebrow: "From your camera roll to your wall", title: "Custom thread art, made from your photo.",
+    eyebrow: "From your camera roll to your wall", h1: "Custom Thread Art Portrait from Your Photo", title: "Custom thread art, made from your photo.",
     description: "Upload any clear photograph and our artist turns it into a thread pattern — then builds it by hand, one line at a time. You approve the digital draft before anything is made.",
     productSlug: "family-string-art-portrait", image: "/art/portrait-family-2.jpg", imageAlt: "A family photo turned into a hand-threaded string-art portrait",
     body: [

@@ -12,8 +12,8 @@ import "./components.css";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: { default: "Craftkiya | Handmade string art portraits from your photo", template: "%s | Craftkiya" },
-  description: "Turn a favorite photograph into a handmade string-art portrait. Approve a digital preview, then an artisan threads it by hand in India. Free insured delivery.",
+  title: { default: "String Art Portraits from Your Photo, Handmade | Craftkiya", template: "%s | Craftkiya" },
+  description: "Custom thread-art portraits made by hand from your photo. Approve a free digital preview first. 24-inch, framed, free insured delivery across India.",
   applicationName: brand.name,
   openGraph: { type: "website", siteName: brand.name, locale: "en_IN", title: "Craftkiya | Handmade string art, made from your story", description: "Custom string-art portraits, thoughtfully made by hand from your favorite photographs.", images: [{ url: "/art/craftkiya-easel-portrait.jpg", width: 1600, height: 1600, alt: "A Craftkiya string-art portrait on an easel" }] },
   twitter: { card: "summary_large_image" },
