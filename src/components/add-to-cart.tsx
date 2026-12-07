@@ -7,7 +7,7 @@ import { Camera, Check, ShoppingBag, X } from "lucide-react";
 import { useCart } from "@/components/cart-provider";
 import { PriceTag } from "@/components/price-tag";
 import type { Variant } from "@/lib/catalog";
-import { isLowResolution, lowResMessage, savePhoto, validatePhoto } from "@/lib/photo-store";
+import { isLowResolution, lowResMessage, normalizePhoto, savePhoto, validatePhoto } from "@/lib/photo-store";
 
 type CardProduct = { slug: string; title: string; image: string };
 
@@ -43,12 +43,13 @@ export function CustomizeSheet() {
   if (!prompt) return null;
   const goToCheckout = () => { close(); router.push("/checkout"); };
 
-  const choosePhoto = async (file?: File) => {
-    if (!file || !prompt) return;
-    const problem = validatePhoto(file);
+  const choosePhoto = async (picked?: File) => {
+    if (!picked || !prompt) return;
+    const problem = validatePhoto(picked);
     if (problem) { setError(problem); return; }
     setSaving(true);
     try {
+      const file = await normalizePhoto(picked);
       await savePhoto(prompt.itemId, file);
       updateItem(prompt.itemId, { photoName: file.name });
       setSavedName(file.name);
