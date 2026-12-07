@@ -403,6 +403,11 @@
 .auth-switch{margin:16px 0 0;text-align:center;color:var(--muted);font-size:14px}
 .auth-switch a{color:var(--clay);font-weight:600}
 .auth-card .auth-message{margin:0 0 16px;font-size:13px}
+.mfa-steps{margin:0 0 16px;padding-left:20px;color:var(--muted);font-size:14px;line-height:1.7}
+.mfa-qr{width:200px;height:200px;margin:0 auto 12px;background:#fff}
+.mfa-secret{margin:0 0 14px;color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.mfa-secret code{padding:2px 5px;background:var(--paper);font-size:13px;letter-spacing:.05em}
+.auth-footnote{margin:14px 0 0;color:var(--muted);font-size:12px;line-height:1.6}
 @media(max-width:680px){.auth-simple{width:calc(100% - 32px);margin-top:24px}.auth-card{padding:24px 18px 20px}.auth-card-head h1{font-size:28px}}
 
 /* ---- Hero: square styled photo of a real piece on an easel; shown first on phones ---- */

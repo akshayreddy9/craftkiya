@@ -4,13 +4,13 @@ import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Camera } from "lucide-react";
 import { attachReferencePhoto } from "@/app/account/actions";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import { uploadCustomerPhoto } from "@/lib/photo-upload-client";
 import { validatePhoto } from "@/lib/photo-store";
 
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif" };
 
 /** Upload the reference photo for a "customize later" order line, straight to the private bucket. */
-export function PhotoUpload({ orderItemId, userId }: { orderItemId: string; userId: string }) {
+export function PhotoUpload({ orderItemId }: { orderItemId: string; userId?: string }) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -24,9 +24,7 @@ export function PhotoUpload({ orderItemId, userId }: { orderItemId: string; user
     setError("");
     try {
       const type = file.type || "image/heic";
-      const path = `${userId}/later/${orderItemId}-${crypto.randomUUID()}.${extensions[type] || "jpg"}`;
-      const { error: uploadError } = await createSupabaseBrowserClient().storage.from("customer-reference-images").upload(path, file, { contentType: type, upsert: false });
-      if (uploadError) throw new Error("The upload failed. Please check your connection and try again.");
+      const path = await uploadCustomerPhoto(file, { kind: "later", orderItemId, type: extensions[type] ? type : "image/jpeg" });
       const result = await attachReferencePhoto(orderItemId, path);
       if (!result.ok) throw new Error(result.error);
       router.refresh();

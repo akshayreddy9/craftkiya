@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSupabaseConfig } from "@/lib/supabase/env";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { safeNextPath, siteUrl } from "@/lib/site";
+import { withinRateLimit } from "@/lib/rate-limit";
 
 type Mode = "signin" | "signup" | "verify" | "forgot" | "reset" | "new-password";
 
@@ -46,6 +47,7 @@ export async function signInAction(formData: FormData) {
   const email = emailFrom(formData);
   const password = String(formData.get("password") || "");
   if (!email || !password) loginRedirect("invalid", "signin", next);
+  if (!(await withinRateLimit("signin", email))) loginRedirect("rate-limit", "signin", next);
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error?.message?.toLowerCase().includes("confirm")) {
@@ -66,6 +68,7 @@ export async function signUpAction(formData: FormData) {
   const password = String(formData.get("password") || "");
   if (!name || !email || password.length < 8) loginRedirect("invalid", "signup", next);
   if (!phone) loginRedirect("phone", "signup", next);
+  if (!(await withinRateLimit("signup"))) loginRedirect("rate-limit", "signup", next);
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -83,6 +86,7 @@ export async function verifySignupAction(formData: FormData) {
   const email = emailFrom(formData);
   const code = codeFrom(formData);
   if (!email || code.length < 6) loginRedirect("code-invalid", "verify", next, email);
+  if (!(await withinRateLimit("code", email))) loginRedirect("rate-limit", "verify", next, email);
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "email" });
   if (error || !data.user) loginRedirect("code-invalid", "verify", next, email);
@@ -93,6 +97,7 @@ export async function resendSignupCodeAction(formData: FormData) {
   const next = nextFrom(formData);
   const email = emailFrom(formData);
   if (!email) loginRedirect("invalid", "verify", next);
+  if (!(await withinRateLimit("email", email))) loginRedirect("rate-limit", "verify", next, email);
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${siteUrl}/auth/callback` } });
   loginRedirect(error ? "rate-limit" : "code-resent", "verify", next, email);
@@ -103,6 +108,8 @@ export async function forgotPasswordAction(formData: FormData) {
   const next = nextFrom(formData);
   const email = emailFrom(formData);
   if (!email) loginRedirect("invalid", "forgot", next);
+  // Over the limit, show the same "reset sent" reply as usual so the form can't be used to probe accounts.
+  if (!(await withinRateLimit("email", email))) loginRedirect("reset-sent", "reset", next, email);
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl}/auth/callback?next=${encodeURIComponent("/login?mode=new-password")}` });
   // Same reply whether or not the account exists, so the form can't be used to check emails.
@@ -117,6 +124,7 @@ export async function resetPasswordAction(formData: FormData) {
   const password = String(formData.get("password") || "");
   if (password.length < 8) loginRedirect("password-short", "reset", next, email);
   if (!email || code.length < 6) loginRedirect("code-invalid", "reset", next, email);
+  if (!(await withinRateLimit("code", email))) loginRedirect("rate-limit", "reset", next, email);
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.verifyOtp({ email, token: code, type: "recovery" });
   if (error || !data.user) loginRedirect("code-invalid", "reset", next, email);

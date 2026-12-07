@@ -16,7 +16,7 @@ const messages: Record<string, [string, boolean?]> = {
   "code-sent": ["We’ve sent you an email. Click the link in it, or enter the 6-digit code below, to activate your account."],
   "code-resent": ["A new code is on its way. Check your inbox (and spam folder)."],
   "code-invalid": ["That code didn’t work. Check the latest email, or request a new code.", true],
-  "rate-limit": ["Too many emails were requested just now. Please wait a minute and try again.", true],
+  "rate-limit": ["Too many attempts just now. Please wait a few minutes and try again.", true],
   "reset-sent": ["If an account exists for this email, we’ve sent a reset email. Click its link, or enter the 6-digit code below with your new password."],
   "password-short": ["Your new password needs at least 8 characters.", true],
   "password-error": ["We couldn’t update your password. Please try again.", true],

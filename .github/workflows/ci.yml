@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      # Builds without Supabase keys: the storefront falls back to the static catalog.
+      - run: npm run build
+      # Fails the build on any high or critical advisory in production dependencies (audit CK-61).
+      - run: npm audit --omit=dev --audit-level=high

@@ -1,0 +1,5 @@
+Contact: mailto:craftkiya.support@gmail.com
+Expires: 2027-12-31T23:59:59.000Z
+Preferred-Languages: en, hi
+Canonical: https://craftkiya.com/.well-known/security.txt
+Policy: https://craftkiya.com/policies/terms
