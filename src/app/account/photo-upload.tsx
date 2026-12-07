@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Camera } from "lucide-react";
 import { attachReferencePhoto } from "@/app/account/actions";
 import { uploadCustomerPhoto } from "@/lib/photo-upload-client";
-import { validatePhoto } from "@/lib/photo-store";
+import { normalizePhoto, validatePhoto } from "@/lib/photo-store";
 
 const extensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/heic": "heic", "image/heif": "heif" };
 
@@ -16,13 +16,14 @@ export function PhotoUpload({ orderItemId, replace = false }: { orderItemId: str
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const upload = async (file?: File) => {
-    if (!file) return;
-    const problem = validatePhoto(file);
+  const upload = async (picked?: File) => {
+    if (!picked) return;
+    const problem = validatePhoto(picked);
     if (problem) { setError(problem); return; }
     setBusy(true);
     setError("");
     try {
+      const file = await normalizePhoto(picked);
       const type = file.type || "image/heic";
       const path = await uploadCustomerPhoto(file, { kind: "later", orderItemId, type: extensions[type] ? type : "image/jpeg" });
       const result = await attachReferencePhoto(orderItemId, path);

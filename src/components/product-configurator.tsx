@@ -6,7 +6,7 @@ import { WhatsAppIcon } from "@/components/brand-icons";
 import { useCart } from "@/components/cart-provider";
 import { PriceTag } from "@/components/price-tag";
 import type { Product } from "@/lib/catalog";
-import { isLowResolution, lowResMessage, savePhoto, validatePhoto } from "@/lib/photo-store";
+import { isLowResolution, lowResMessage, normalizePhoto, savePhoto, validatePhoto } from "@/lib/photo-store";
 import { photoGuide, sizeLabel, timelineLine } from "@/lib/product-content";
 import { money } from "@/lib/site";
 
@@ -41,10 +41,12 @@ export function ProductConfigurator({ product, purchasable, heading, showPrice =
     return () => observer.disconnect();
   }, []);
 
-  const selectPhoto = (file?: File) => {
-    if (!file) return;
-    const problem = validatePhoto(file);
+  const selectPhoto = async (picked?: File) => {
+    if (!picked) return;
+    const problem = validatePhoto(picked);
     if (problem) { setMessage({ text: problem, error: true }); return; }
+    if (/hei[cf]$/i.test(picked.type || picked.name)) setMessage({ text: "Preparing your photo…", error: false });
+    const file = await normalizePhoto(picked);
     setMessage(null);
     setPhoto(file);
     setLowRes(false);
