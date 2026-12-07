@@ -3,9 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { emails, isEmailConfigured, sendEmail } from "@/lib/email";
+import { emails, isEmailConfigured } from "@/lib/email";
 import { orderStatuses } from "@/lib/order-status";
 import { statusChangeError } from "@/lib/order-rules";
+import { sendOrderEmail } from "@/lib/notify";
 
 const allowedStatuses = new Set<string>(orderStatuses);
 
@@ -53,11 +54,11 @@ export async function updateOrder(formData: FormData) {
   let emailed = false;
   if (notify && status === "dispatched" && previous?.status !== "dispatched" && courierAwb) {
     const customer = await customerFor(supabase, orderId);
-    if (customer) emailed = await sendEmail({ to: customer.email, ...emails.dispatched({ name: customer.name, orderNumber: customer.order.order_number, awb: courierAwb, courier: courierName, trackingUrl }) });
+    if (customer) emailed = await sendOrderEmail(orderId, "dispatched", customer.email, emails.dispatched({ name: customer.name, orderNumber: customer.order.order_number, awb: courierAwb, courier: courierName, trackingUrl }));
   }
   if (notify && status === "delivered" && previous?.status !== "delivered") {
     const customer = await customerFor(supabase, orderId);
-    if (customer) emailed = await sendEmail({ to: customer.email, ...emails.delivered({ name: customer.name, orderNumber: customer.order.order_number }) });
+    if (customer) emailed = await sendOrderEmail(orderId, "delivered", customer.email, emails.delivered({ name: customer.name, orderNumber: customer.order.order_number }));
   }
   revalidatePath("/studio");
   revalidatePath("/account");
@@ -107,7 +108,7 @@ export async function uploadArtworkPreview(formData: FormData) {
   let emailed = false;
   if (notify) {
     const customer = await customerFor(supabase, item.order_id);
-    if (customer) emailed = await sendEmail({ to: customer.email, ...emails.previewReady({ name: customer.name, productTitle: item.product_title }) });
+    if (customer) emailed = await sendOrderEmail(item.order_id, "preview_ready", customer.email, emails.previewReady({ name: customer.name, productTitle: item.product_title }));
   }
   revalidatePath("/studio");
   revalidatePath("/account");
@@ -124,7 +125,7 @@ export async function sendArtworkApprovalEmail(formData: FormData) {
   const { data: approval } = await supabase.from("custom_artwork_approvals").select("id").eq("order_item_id", item.id).eq("approval_status", "pending").limit(1).maybeSingle();
   const customer = await customerFor(supabase, item.order_id);
   if (!approval || !customer) back(formData, "email-error");
-  const sent = await sendEmail({ to: customer.email, ...emails.previewReady({ name: customer.name, productTitle: item.product_title }) });
+  const sent = await sendOrderEmail(item.order_id, "preview_ready", customer.email, emails.previewReady({ name: customer.name, productTitle: item.product_title }));
   back(formData, sent ? "email-sent" : "email-error");
 }
 
@@ -138,6 +139,6 @@ export async function requestReview(formData: FormData) {
   if (order?.status !== "delivered") back(formData, "review-not-delivered");
   const customer = await customerFor(supabase, orderId);
   if (!customer) back(formData, "email-error");
-  const sent = await sendEmail({ to: customer.email, ...emails.delivered({ name: customer.name, orderNumber: customer.order.order_number }) });
+  const sent = await sendOrderEmail(orderId, "review_request", customer.email, emails.delivered({ name: customer.name, orderNumber: customer.order.order_number }));
   back(formData, sent ? "review-requested" : "email-error");
 }

@@ -6,7 +6,7 @@ import { getSupabaseConfig } from "@/lib/supabase/env";
 
 export const metadata: Metadata = { title: { default: "Studio", template: "%s · Studio" }, robots: { index: false, follow: false } };
 
-const sections = [["/studio", "Orders"], ["/studio/catalog", "Catalog"], ["/studio/storefront", "Banners & FAQs"], ["/studio/coupons", "Coupons"], ["/studio/reviews", "Reviews"], ["/studio/settings", "Site settings"], ["/studio/activity", "Activity"]];
+const sections = [["/studio", "Orders"], ["/studio/catalog", "Catalog"], ["/studio/storefront", "Banners & FAQs"], ["/studio/coupons", "Coupons"], ["/studio/reminders", "Reminders"], ["/studio/reviews", "Reviews"], ["/studio/settings", "Site settings"], ["/studio/activity", "Activity"]];
 
 export default async function StudioLayout({ children }: { children: React.ReactNode }) {
   if (!getSupabaseConfig()) {
