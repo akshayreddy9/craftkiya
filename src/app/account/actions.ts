@@ -115,8 +115,8 @@ export async function updateProfile(formData: FormData) {
 
 /**
  * Changing the password needs the current one (audit CK-26), so a hijacked or left-open session can't lock the
- * owner out. The check signs in on a throw-away client and then revokes that extra session; the customer's own
- * session is untouched. After the change, every other device is signed out.
+ * owner out. The current password is checked by signing in on a throw-away client, and the new password is saved
+ * through that fresh session. Afterwards every other session (other devices and the throw-away one) is signed out.
  */
 export async function changePassword(formData: FormData) {
   const current = String(formData.get("current") || "");
@@ -135,10 +135,15 @@ export async function changePassword(formData: FormData) {
   const checker = createClient(config.url, config.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
   const { data: check, error: checkError } = await checker.auth.signInWithPassword({ email: user.email, password: current });
   if (checkError || check.user?.id !== user.id) redirect("/account?section=details&message=password-current");
-  await checker.auth.signOut({ scope: "local" });
 
-  const { error } = await supabase.auth.updateUser({ password });
-  if (error) redirect(`/account?section=details&message=${error.code === "same_password" ? "password-same" : "password-error"}`);
+  // Save through the just-verified session: Supabase's "require reauthentication" setting refuses password
+  // changes from sessions older than 24 hours, and this one is seconds old.
+  const { error } = await checker.auth.updateUser({ password });
+  if (error) {
+    await checker.auth.signOut({ scope: "local" });
+    redirect(`/account?section=details&message=${error.code === "same_password" ? "password-same" : "password-error"}`);
+  }
+  // Signs out every other session, including the temporary one used above; this device stays signed in.
   await supabase.auth.signOut({ scope: "others" });
   redirect("/account?section=details&message=password-saved");
 }

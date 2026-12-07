@@ -20,8 +20,8 @@ listed here in the order to do them.
 
 ## Deploy order (important)
 
-1. **Supabase → Authentication → Multi-Factor**: check that **TOTP** is enabled (it usually is by default).
-2. **Supabase → SQL Editor**: run `supabase/migrations/202612080001_rate_limits.sql`.
+1. ~~Supabase → Authentication → Multi-Factor: check that TOTP is enabled.~~ ✅ Confirmed enabled (7 Dec 2026).
+2. ~~Supabase → SQL Editor: run `supabase/migrations/202612080001_rate_limits.sql`.~~ ✅ Applied to the live project (7 Dec 2026). It's safe to run again.
 3. Check that `SUPABASE_SECRET_KEY` is set in Vercel (Production). The rate limiter uses it. Without it, the limiter is skipped.
 4. Deploy the branch.
 5. **Right away**, sign in as the owner and open `/studio`. You'll be sent to `/mfa`. Scan the QR code with an authenticator app and enter the code.
@@ -34,10 +34,10 @@ listed here in the order to do them.
 ## Dashboard-only steps (no code)
 
 - [ ] **Change the admin password.** It was shared in a chat during the audit. Also rotate any Supabase secret key that was ever pasted into a chat (see HANDOFF.md).
-- [ ] Supabase → Authentication → **Sessions**: set an inactivity timeout (for example 7 days). If your plan allows it, also set a time-box.
+- [ ] Supabase → Authentication → **Sessions**: set an inactivity timeout (7 days) and a time-box (30 days). **Needs the Pro plan**: the API refused it on the current free plan. Until then, the app's own 30-day cookie limit applies.
 - [ ] Supabase → Authentication → **Rate limits**: review the built-in email and OTP limits.
-- [ ] Supabase → Authentication → Providers → Email: turn on **Secure password change** (asks for a recent sign-in before changing the password).
-- [ ] Supabase → Database → **Backups**: confirm daily backups. Turn on point-in-time recovery if your plan allows it, and do one restore test into a new project (CK-62).
+- [x] Supabase Auth: **re-authentication for password changes** turned on, **minimum password length 8**, and **"password changed" / "2FA added or removed" emails** turned on (7 Dec 2026).
+- [ ] **Backups (CK-62): none exist today.** The free plan keeps no downloadable daily backups, and point-in-time recovery is off. Either upgrade to Pro (daily backups, 7 days kept), or run a weekly `supabase db dump` and keep the files somewhere safe. Then do one restore test into a new project.
 - [ ] GitHub → repository → Settings → **Code security**: turn on Dependabot alerts, secret scanning and push protection.
 - [ ] After a week with no unexpected `csp-violation` lines in the Vercel logs, **including one test payment**, rename `Content-Security-Policy-Report-Only` to `Content-Security-Policy` in `next.config.ts` (merging it with the enforced policy).
 - [ ] When ready, submit the domain at https://hstspreload.org (the header already allows it). Only do this if every subdomain is served over https.
