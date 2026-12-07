@@ -26,6 +26,6 @@ export function CartPhoto({ id, focus, version, fallback }: { id: string; focus?
   const showFallback = loaded && !url && fallback;
   return <div className="cart-thumb">
     {url && <Image src={url} alt="" fill sizes="64px" unoptimized style={{ objectFit: "cover", objectPosition: focus ? `${focus.x}% ${focus.y}%` : "center" }} />}
-    {showFallback && <><Image src={fallback} alt="" fill sizes="64px" style={{ objectFit: "cover" }} /><span className="cart-thumb-tag">Photo later</span></>}
+    {showFallback && <><Image src={fallback} alt="" fill sizes="64px" style={{ objectFit: "cover" }} /><span className="cart-thumb-tag">Later</span></>}
   </div>;
 }

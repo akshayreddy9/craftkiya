@@ -16,6 +16,8 @@ export type Product = {
   seoTitle: string | null;
   seoDescription: string | null;
   variants: Variant[];
+  /** Last edit in the Studio (for sitemap lastmod); absent for the built-in fallback catalog. */
+  updatedAt?: string;
 };
 
 // Mirrors the database (see 202610280012_couple_family_photos.sql): three products,
@@ -45,7 +47,7 @@ const fallbackCatalog: Product[] = [
 
 type ProductRow = {
   id: string; slug: string; title: string; subtitle: string | null; description: string; badge: string | null; cover_image_url: string | null;
-  seo_title: string | null; seo_description: string | null; gallery_image_urls: string[] | null;
+  seo_title: string | null; seo_description: string | null; gallery_image_urls: string[] | null; updated_at?: string;
   product_variants: { id: string; dimension: string; frame_finish: string; string_density: string; price_inr: number; compare_at_price_inr: number | null; sort_order: number; is_active: boolean }[] | null;
 };
 
@@ -53,7 +55,7 @@ export const getProducts = cache(async (): Promise<Product[]> => {
   const supabase = createSupabasePublicClient();
   if (!supabase) return fallbackCatalog;
   const { data, error } = await supabase.from("products")
-    .select("id,slug,title,subtitle,description,badge,cover_image_url,seo_title,seo_description,gallery_image_urls,product_variants(id,dimension,frame_finish,string_density,price_inr,compare_at_price_inr,sort_order,is_active)")
+    .select("id,slug,title,subtitle,description,badge,cover_image_url,seo_title,seo_description,gallery_image_urls,updated_at,product_variants(id,dimension,frame_finish,string_density,price_inr,compare_at_price_inr,sort_order,is_active)")
     .eq("is_active", true)
     .order("sort_order");
   const rows = data as ProductRow[] | null;
@@ -72,6 +74,7 @@ export const getProducts = cache(async (): Promise<Product[]> => {
     images: [image, ...(row.gallery_image_urls || []).filter((url) => url && url !== image)].slice(0, 8),
     seoTitle: row.seo_title,
     seoDescription: row.seo_description,
+    updatedAt: row.updated_at,
     variants: (row.product_variants || []).filter((variant) => variant.is_active).sort((a, b) => a.sort_order - b.sort_order)
       .map((variant) => ({
         id: variant.id, dimension: variant.dimension, frameFinish: variant.frame_finish, stringDensity: variant.string_density, priceInr: variant.price_inr,
