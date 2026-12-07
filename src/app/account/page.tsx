@@ -28,7 +28,9 @@ const messages: Record<string, [string, boolean?]> = {
   "review-error": ["We couldn’t save that review. Please try again.", true],
   "profile-saved": ["Your details are updated."],
   "profile-invalid": ["Please enter your name and a valid mobile number.", true],
-  "password-saved": ["Your password is changed."],
+  "password-saved": ["Your password is changed. Any other devices have been signed out."],
+  "password-current": ["Your current password isn’t right. Please try again, or sign out and use “Forgot password?”.", true],
+  "password-rate-limit": ["Too many attempts just now. Please wait 15 minutes and try again.", true],
   "password-short": ["Your new password needs at least 8 characters.", true],
   "password-mismatch": ["The two passwords don’t match. Please try again.", true],
   "password-same": ["That’s your current password. Please choose a new one.", true],
@@ -106,7 +108,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     {showDetails && <section className="details-card" id="details">
       <div className="details-head"><span className="account-avatar">{(profile?.display_name || user.email || "?").charAt(0).toUpperCase()}</span><div><h2>{profile?.display_name || "Your details"}</h2><p>{user.email || user.phone}</p></div></div>
       <form action={updateProfile} className="details-form"><div className="field"><label htmlFor="profile-name">Full name</label><input id="profile-name" name="name" required maxLength={100} defaultValue={profile?.display_name || ""} autoComplete="name" /></div><div className="field"><label htmlFor="profile-phone">Mobile number</label><input id="profile-phone" name="phone" type="tel" defaultValue={profile?.phone || ""} autoComplete="tel" /></div><div className="field"><label htmlFor="profile-email">Email</label><input id="profile-email" value={user.email || ""} disabled readOnly /></div><button className="button button-clay" type="submit">Save details</button></form>
-      <details className="password-change"><summary>Change password</summary><form action={changePassword} className="details-form"><div className="field"><label htmlFor="new-password">New password</label><input id="new-password" name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" /></div><div className="field"><label htmlFor="confirm-password">Confirm new password</label><input id="confirm-password" name="confirm" type="password" required minLength={8} maxLength={72} autoComplete="new-password" /></div><button className="button button-outline" type="submit">Update password</button></form></details>
+      <details className="password-change"><summary>Change password</summary><form action={changePassword} className="details-form"><div className="field"><label htmlFor="current-password">Current password</label><input id="current-password" name="current" type="password" required maxLength={72} autoComplete="current-password" /></div><div className="field"><label htmlFor="new-password">New password</label><input id="new-password" name="password" type="password" required minLength={8} maxLength={72} autoComplete="new-password" /></div><div className="field"><label htmlFor="confirm-password">Confirm new password</label><input id="confirm-password" name="confirm" type="password" required minLength={8} maxLength={72} autoComplete="new-password" /></div><button className="button button-outline" type="submit">Update password</button></form></details>
       <p className="fine-print align-left">To delete your account and photos, email craftkiya.support@gmail.com.</p>
     </section>}
     <form action={signOutAction} className="account-signout-row"><button className="text-link" type="submit">Sign out</button></form>

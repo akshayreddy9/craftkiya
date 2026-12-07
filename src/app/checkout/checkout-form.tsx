@@ -7,8 +7,8 @@ import { Lock, ShieldCheck } from "lucide-react";
 import { placeOrder } from "@/app/checkout/actions";
 import { useCart, type CartItem } from "@/components/cart-provider";
 import { useCartPhoto } from "@/components/cart-photo";
-import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { getPhoto, savePhoto, validatePhoto } from "@/lib/photo-store";
+import { uploadCustomerPhoto } from "@/lib/photo-upload-client";
 import { payWithRazorpay } from "@/lib/razorpay-client";
 import { money } from "@/lib/site";
 
@@ -36,7 +36,7 @@ function CheckoutLine({ item, price, onPhoto, version }: { item: CartItem; price
   </article>;
 }
 
-export function CheckoutForm({ userId, email, defaultName, defaultPhone, prices, paymentsEnabled }: Props) {
+export function CheckoutForm({ email, defaultName, defaultPhone, prices, paymentsEnabled }: Props) {
   const router = useRouter();
   const { items, updateItem, clearCart } = useCart();
   const hydrated = useSyncExternalStore(noop, () => true, () => false);
@@ -66,7 +66,6 @@ export function CheckoutForm({ userId, email, defaultName, defaultPhone, prices,
     setError("");
     setStage("uploading");
     try {
-      const supabase = createSupabaseBrowserClient();
       const uploaded: { variantId: string; referencePath: string; notes: string }[] = [];
       for (const item of items) {
         const blob = await getPhoto(item.id);
@@ -74,9 +73,7 @@ export function CheckoutForm({ userId, email, defaultName, defaultPhone, prices,
         // No photo yet ("customize later"): the customer uploads it from their account after ordering.
         if (!blob) { uploaded.push({ variantId: item.variantId as string, referencePath: "", notes: item.notes }); continue; }
         const type = blob.type || "image/jpeg";
-        const path = `${userId}/${idempotencyKey}/${item.id}.${extensions[type] || "jpg"}`;
-        const { error: uploadError } = await supabase.storage.from("customer-reference-images").upload(path, blob, { contentType: type, upsert: false });
-        if (uploadError && !/exists|duplicate/i.test(uploadError.message)) throw new Error("A photo upload failed. Please check your connection and try again.");
+        const path = await uploadCustomerPhoto(blob, { kind: "checkout", idempotencyKey, itemId: item.id, type: extensions[type] ? type : "image/jpeg" });
         uploaded.push({ variantId: item.variantId as string, referencePath: path, notes: [item.notes, framing].filter(Boolean).join("\n") });
       }
       setStage("placing");

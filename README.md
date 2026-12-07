@@ -16,6 +16,10 @@ Next.js 16 storefront and studio for handmade string-art portraits, built on Sup
 
 Without Supabase the storefront still renders from a static fallback catalog, but checkout, accounts and the studio stay disabled.
 
+## Security
+
+Studio access needs an authenticator-app code (TOTP) after the password. The security headers, cookie settings, rate limits and the deploy order for the security migrations are in [docs/SECURITY.md](docs/SECURITY.md).
+
 ## Granting studio access
 
 Create a normal account, then in SQL Editor:

@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { createClient } from "@supabase/supabase-js";
 import { requireUser } from "@/lib/auth";
+import { withinRateLimit } from "@/lib/rate-limit";
+import { getSupabaseConfig } from "@/lib/supabase/env";
 
 const imageExtensions: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
@@ -110,13 +113,32 @@ export async function updateProfile(formData: FormData) {
   redirect("/account?section=details&message=profile-saved");
 }
 
+/**
+ * Changing the password needs the current one (audit CK-26), so a hijacked or left-open session can't lock the
+ * owner out. The check signs in on a throw-away client and then revokes that extra session; the customer's own
+ * session is untouched. After the change, every other device is signed out.
+ */
 export async function changePassword(formData: FormData) {
+  const current = String(formData.get("current") || "");
   const password = String(formData.get("password") || "");
   const confirm = String(formData.get("confirm") || "");
   if (password.length < 8 || password.length > 72) redirect("/account?section=details&message=password-short");
   if (password !== confirm) redirect("/account?section=details&message=password-mismatch");
-  const { supabase } = await requireUser();
+  const { supabase, user } = await requireUser();
+  const hasPassword = (user.app_metadata?.providers as string[] | undefined)?.includes("email") ?? true;
+  if (!hasPassword || !user.email) redirect("/account?section=details&message=password-error");
+  if (!current) redirect("/account?section=details&message=password-current");
+  if (!(await withinRateLimit("password", user.id))) redirect("/account?section=details&message=password-rate-limit");
+
+  const config = getSupabaseConfig();
+  if (!config) redirect("/account?section=details&message=password-error");
+  const checker = createClient(config.url, config.key, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
+  const { data: check, error: checkError } = await checker.auth.signInWithPassword({ email: user.email, password: current });
+  if (checkError || check.user?.id !== user.id) redirect("/account?section=details&message=password-current");
+  await checker.auth.signOut({ scope: "local" });
+
   const { error } = await supabase.auth.updateUser({ password });
   if (error) redirect(`/account?section=details&message=${error.code === "same_password" ? "password-same" : "password-error"}`);
+  await supabase.auth.signOut({ scope: "others" });
   redirect("/account?section=details&message=password-saved");
 }

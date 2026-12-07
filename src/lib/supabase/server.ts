@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { hardenAuthCookie } from "@/lib/supabase/cookies";
 import { getSupabaseConfig } from "@/lib/supabase/env";
 
 export async function createSupabaseServerClient() {
@@ -10,7 +11,7 @@ export async function createSupabaseServerClient() {
     cookies: {
       getAll() { return cookieStore.getAll(); },
       setAll(cookiesToSet) {
-        try { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, options)); }
+        try { cookiesToSet.forEach(({ name, value, options }) => cookieStore.set(name, value, hardenAuthCookie(options))); }
         catch { /* Cookie refresh is handled by the request proxy for server components. */ }
       },
     },
