@@ -7,7 +7,7 @@ import { Lock, MessageCircle, ShieldCheck, Truck } from "lucide-react";
 import { placeOrder, previewCoupon } from "@/app/checkout/actions";
 import { useCart, type CartItem } from "@/components/cart-provider";
 import { useCartPhoto } from "@/components/cart-photo";
-import { getPhoto, isLowResolution, lowResMessage, savePhoto, validatePhoto } from "@/lib/photo-store";
+import { getPhoto, isLowResolution, lowResMessage, normalizePhoto, savePhoto, validatePhoto } from "@/lib/photo-store";
 import { uploadCustomerPhoto } from "@/lib/photo-upload-client";
 import { payWithRazorpay } from "@/lib/razorpay-client";
 import { money } from "@/lib/site";
@@ -58,10 +58,11 @@ export function CheckoutForm({ email, defaultName, defaultPhone, prices, payment
   const total = subtotal - (activeCoupon?.discount || 0);
   const unavailable = items.some((item) => !item.variantId || !prices[item.variantId]);
 
-  const attachPhoto = async (item: CartItem, file: File) => {
-    const problem = validatePhoto(file);
+  const attachPhoto = async (item: CartItem, picked: File) => {
+    const problem = validatePhoto(picked);
     if (problem) { setError(problem); return; }
     try {
+      const file = await normalizePhoto(picked);
       await savePhoto(item.id, file);
       updateItem(item.id, { photoName: file.name });
       setPhotoVersions((current) => ({ ...current, [item.id]: (current[item.id] || 0) + 1 }));

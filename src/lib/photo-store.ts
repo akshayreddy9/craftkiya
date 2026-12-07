@@ -58,3 +58,22 @@ export function validatePhoto(file: File) {
   if (file.size > maxPhotoBytes) return "Choose a photo smaller than 12 MB.";
   return "";
 }
+
+const isHeic = (file: File) => /^image\/hei[cf]$/i.test(file.type) || (!file.type && /\.(heic|heif)$/i.test(file.name));
+
+/**
+ * iPhone HEIC photos become JPEGs in the browser before anything else happens (audit CK-48), so the bag preview,
+ * the low-resolution check and the studio all get an image they can open. The converter (~1 MB) is only loaded
+ * when a HEIC photo is picked. If conversion fails, the original is kept and uploaded as before.
+ */
+export async function normalizePhoto(file: File): Promise<File> {
+  if (!isHeic(file)) return file;
+  try {
+    const { default: heic2any } = await import("heic2any");
+    const result = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.92 });
+    const jpeg = Array.isArray(result) ? result[0] : result;
+    return new File([jpeg], file.name.replace(/\.(heic|heif)$/i, "") + ".jpg", { type: "image/jpeg", lastModified: file.lastModified });
+  } catch {
+    return file;
+  }
+}
