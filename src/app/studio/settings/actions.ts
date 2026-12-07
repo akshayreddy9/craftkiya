@@ -10,7 +10,7 @@ function done(message: string): never {
   redirect(`/studio/settings?message=${message}`);
 }
 
-const limits: Partial<Record<keyof SiteSettings, number>> = { heroText: 400, whatsappMessage: 300, address: 300 };
+const limits: Partial<Record<keyof SiteSettings, number>> = { heroText: 400, whatsappMessage: 300, address: 300, artisanStory: 2000 };
 const urlKeys: (keyof SiteSettings)[] = ["instagram", "facebook", "youtube", "pinterest", "x"];
 const imageTypes: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/avif": "avif" };
 
@@ -21,6 +21,8 @@ export async function saveSettings(formData: FormData) {
   if (!/^\+?[0-9\s-]{10,16}$/.test(values.phone) || !/^\+?[0-9\s-]{10,16}$/.test(values.whatsapp)) done("phone");
   if (values.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) done("email");
   if (urlKeys.some((key) => values[key] && !/^https:\/\//.test(values[key]))) done("url");
+  values.gstin = values.gstin.toUpperCase().replace(/\s/g, "");
+  if (values.gstin && !/^[0-9]{2}[A-Z0-9]{13}$/.test(values.gstin)) done("gstin");
   if (!values.heroTitle) values.heroTitle = defaultSettings.heroTitle;
   if (values.heroImage && !/^(\/art\/[\w.-]+|https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/.+)$/.test(values.heroImage)) done("image");
 

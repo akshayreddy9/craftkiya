@@ -27,6 +27,41 @@ const page = (data: Omit<LandingPageData, "route">): LandingPageData => ({ ...da
 
 export const landingPages: LandingPageData[] = [
   page({
+    slug: "mothers-day-string-art-gift", section: "gifts", label: "Mother’s Day gifts",
+    metaTitle: "Mother’s Day String Art Portrait Gift",
+    metaDescription: "A handmade string-art portrait for Mother’s Day (9 May 2027), made from your favourite photo of her. Order by 21 April. Preview first, free delivery in India.",
+    eyebrow: "For 9 May 2027", h1: "Mother’s Day String Art Portrait from Your Photo", title: "For the person who kept every photo.",
+    description: "Choose a photo of her, or of the whole family around her, and we’ll thread it by hand into a 24-inch portrait. You approve the preview first.",
+    productSlug: "single-face-string-art-portrait", image: "/art/portrait-studio-warm.jpg", imageAlt: "A hand-threaded string-art portrait of a smiling woman, made as a Mother’s Day gift",
+    deadline: { text: "Order by 21 April for delivery before Mother’s Day (Sunday 9 May 2027). Later than that? WhatsApp us first and we’ll tell you honestly if we can make it.", until: "2027-05-09" },
+    body: [
+      { heading: "Her, or all of you together", text: "A single portrait of her works beautifully for a mother who never gets photographed. If she would rather see her children, choose our family portrait with a photo of everyone close together." },
+      { heading: "Old photos are welcome", text: "Many people choose a photo from her younger years. A scan or a clear phone photo of a print can work if it is sharp and well lit; the preview will show you exactly how it translates before anything is made." },
+      { heading: "Delivered to her door", text: "Send it straight to her: enter her name, phone and address at checkout and add a printed gift note. Order updates still come to you." },
+    ],
+    faqs: [
+      { question: "When should I order for Mother’s Day?", answer: "By 21 April for delivery anywhere in India before 9 May 2027. After that, message us on WhatsApp first and we’ll check what’s possible for her pincode." },
+      { question: "Can I use an old printed photo?", answer: "Often, yes. Photograph the print in daylight without glare, or scan it. If detail is lost, the preview will show it and you can choose another photo." },
+    ],
+  }),
+  page({
+    slug: "baby-string-art-portrait", section: "gifts", label: "Baby and new parents",
+    metaTitle: "Baby String Art Portrait from Photo",
+    metaDescription: "A handmade string-art portrait of your baby, or of new parents with their little one, threaded from your photo. Preview first, free delivery in India.",
+    eyebrow: "For the newest member of the family", h1: "Baby String Art Portrait from Your Photo", title: "Those first months, kept in thread.",
+    description: "Turn a photo of your baby, or of the three of you, into a 24-inch portrait threaded entirely by hand. A gift for new parents, a first birthday or a naming ceremony.",
+    productSlug: "family-string-art-portrait", image: "/art/portrait-family-3.jpg", imageAlt: "A string-art family portrait of parents holding their baby, threaded by hand",
+    body: [
+      { heading: "Choosing a baby photo", text: "Babies move, so pick the sharpest photo you have, taken in daylight with their face towards the camera. Close-ups work best; a sleeping baby works too, as long as the face isn’t in shadow." },
+      { heading: "Parents and baby together", text: "Our family portrait suits a photo of new parents holding their little one. Keep the faces close together and at a similar distance from the camera so each one keeps its detail." },
+      { heading: "A gift that grows with them", text: "Clothes and toys are outgrown in months. A handmade portrait hangs in the nursery and then in their own room, long after the first birthday cake." },
+    ],
+    faqs: [
+      { question: "Is it safe to hang in a nursery?", answer: "Hang it on the wall, out of reach of little hands, as you would a framed photo. Children shouldn’t pull at the threads or the pins." },
+      { question: "Can you add the baby’s name or birth date?", answer: "Write it in “Notes for the artist” and you’ll see it on the preview before anything is made." },
+    ],
+  }),
+  page({
     slug: "valentines-day-string-art-gift", section: "gifts", label: "Valentine’s Day gifts",
     metaTitle: "Valentine’s Day String Art Portrait Gift",
     metaDescription: "A handmade string-art portrait of you two for Valentine’s Day. Order by 26 January for delivery by 14 February. Preview first, free delivery in India.",
@@ -171,6 +206,23 @@ export const landingPages: LandingPageData[] = [
     faqs: [
       { question: "What resolution should my photo be?", answer: "Any recent phone photo is fine. As a rule of thumb, the shortest side should be at least 1000 pixels; the uploader will warn you if a photo looks small." },
       { question: "Can I see what it will look like first?", answer: "Yes — the configurator shows a live frame preview, and our artist sends a full digital draft for approval before making." },
+    ],
+  }),
+  page({
+    slug: "corporate-string-art-gifts", section: "custom-gifts", label: "Corporate gifts",
+    metaTitle: "Corporate String Art Portrait Gifts",
+    metaDescription: "Handmade string-art portraits as corporate gifts for work anniversaries, retirements and client thank-yous. Bulk orders and invoices on request across India.",
+    eyebrow: "For teams and clients", h1: "Corporate String Art Portrait Gifts", title: "A thank-you they won’t put in a drawer.",
+    description: "For a founder’s milestone, a retirement, a long-serving colleague or a valued client: a portrait threaded by hand from their photo. Message us for several pieces.",
+    productSlug: "single-face-string-art-portrait", image: "/art/portrait-studio-glance.jpg", imageAlt: "A hand-threaded single-face string-art portrait in a 24-inch circle, given as a corporate gift",
+    body: [
+      { heading: "Occasions that suit a portrait", text: "Retirements, 10- and 25-year work anniversaries, a founder’s birthday, or thanking a client after a long partnership. A personal portrait says far more than a branded mug." },
+      { heading: "Ordering several pieces", text: "For 10 or more portraits, or a set delivered to different addresses, message us on WhatsApp or email with the number of pieces and your dates. We’ll confirm timelines before you pay." },
+      { heading: "Photos and approval", text: "Collect one clear, front-facing photo per person. We prepare a digital preview of each, so you or the person organising the gift can approve them before anything is made." },
+    ],
+    faqs: [
+      { question: "Can you give a GST invoice?", answer: "Ask when you contact us about a bulk order and we’ll confirm the invoice details for your company." },
+      { question: "Can you deliver each portrait to a different address?", answer: "Yes. Send us the list of names and addresses and we’ll confirm the delivery plan and timeline before you order." },
     ],
   }),
 ];

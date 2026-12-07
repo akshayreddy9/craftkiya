@@ -22,6 +22,10 @@ export type SiteSettings = {
   /** Shown on product pages as "Handmade in India by …" (audit CK-44). Empty hides the line. */
   artisanName: string;
   artisanNote: string;
+  /** About page (audit E-E-A-T): the maker's own words, and business details shown only when filled in. */
+  artisanStory: string;
+  legalName: string;
+  gstin: string;
 };
 
 export const defaultSettings: SiteSettings = {
@@ -43,6 +47,9 @@ export const defaultSettings: SiteSettings = {
   heroImage: "/art/craftkiya-easel-portrait.jpg",
   artisanName: "",
   artisanNote: "",
+  artisanStory: "",
+  legalName: "",
+  gstin: "",
 };
 
 export const settingKeys = Object.keys(defaultSettings) as (keyof SiteSettings)[];

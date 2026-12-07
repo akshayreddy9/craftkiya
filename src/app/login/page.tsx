@@ -8,6 +8,7 @@ import { safeNextPath } from "@/lib/site";
 export const metadata: Metadata = { title: "Sign in or create an account", robots: { index: false, follow: false } };
 
 const messages: Record<string, [string, boolean?]> = {
+  "account-deleted": ["Your account and photos have been deleted. Thank you for visiting Craftkiya."],
   setup: ["Sign-in isn’t available yet. Please try again shortly.", true],
   invalid: ["Please fill in every field. Passwords need at least 8 characters.", true],
   phone: ["Please enter a valid 10-digit mobile number.", true],

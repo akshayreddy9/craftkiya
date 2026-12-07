@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { emails, isEmailConfigured, sendEmail } from "@/lib/email";
 import { orderStatuses } from "@/lib/order-status";
+import { statusChangeError } from "@/lib/order-rules";
 
 const allowedStatuses = new Set<string>(orderStatuses);
 
@@ -34,11 +35,20 @@ export async function updateOrder(formData: FormData) {
   const trackingUrl = String(formData.get("trackingUrl") || "").trim().slice(0, 300) || null;
   if (trackingUrl && !/^https:\/\//.test(trackingUrl)) back(formData, "invalid");
   const notify = formData.get("notify") === "on";
+  const cancelReason = String(formData.get("cancelReason") || "").trim().slice(0, 300);
 
   const { supabase } = await requireAdmin();
-  const { data: previous } = await supabase.from("orders").select("status").eq("id", orderId).maybeSingle();
+  const { data: previous } = await supabase.from("orders").select("status,payment_status").eq("id", orderId).maybeSingle();
+  if (!previous) back(formData, "save-error");
+  // Guard rails (audit CK-30): no skipping stages, no making unpaid orders, and a reason for every cancellation.
+  const problem = statusChangeError(previous.status, status, previous.payment_status);
+  if (problem) back(formData, problem);
+  if (status === "cancelled" && previous.status !== "cancelled" && cancelReason.length < 3) back(formData, "cancel-reason");
+  if (status === "dispatched" && previous.status !== "dispatched" && !courierAwb) back(formData, "dispatch-awb");
   const { error } = await supabase.from("orders").update({ status, courier_awb: courierAwb, courier_name: courierName, tracking_url: trackingUrl }).eq("id", orderId);
   if (error) back(formData, "save-error");
+  // Separate write so saving still works before the Batch 5 migration adds the column.
+  if (status === "cancelled" && previous.status !== "cancelled") await supabase.from("orders").update({ cancel_reason: cancelReason }).eq("id", orderId);
 
   let emailed = false;
   if (notify && status === "dispatched" && previous?.status !== "dispatched" && courierAwb) {
@@ -116,4 +126,18 @@ export async function sendArtworkApprovalEmail(formData: FormData) {
   if (!approval || !customer) back(formData, "email-error");
   const sent = await sendEmail({ to: customer.email, ...emails.previewReady({ name: customer.name, productTitle: item.product_title }) });
   back(formData, sent ? "email-sent" : "email-error");
+}
+
+/** Asks a customer with a delivered order for a review (audit CK-03). Sends the "delivered" email again. */
+export async function requestReview(formData: FormData) {
+  const orderId = String(formData.get("orderId") || "");
+  if (!orderId) back(formData, "email-error");
+  if (!isEmailConfigured()) back(formData, "email-not-configured");
+  const { supabase } = await requireAdmin();
+  const { data: order } = await supabase.from("orders").select("status").eq("id", orderId).maybeSingle();
+  if (order?.status !== "delivered") back(formData, "review-not-delivered");
+  const customer = await customerFor(supabase, orderId);
+  if (!customer) back(formData, "email-error");
+  const sent = await sendEmail({ to: customer.email, ...emails.delivered({ name: customer.name, orderNumber: customer.order.order_number }) });
+  back(formData, sent ? "review-requested" : "email-error");
 }

@@ -702,3 +702,34 @@ html,body{overflow-x:clip}
 .popular-for{margin:28px 0 0}
 .gift-card .gift-card-title{margin:4px 0 6px;font:500 19px/1.25 var(--serif)}
 .story-steps-light .story-step span{color:#b8255c}
+
+/* ---- Batch 5: guides and about ---- */
+.guide-page,.about-page{padding:38px 0 80px}
+.guide-wrap{max-width:760px}
+.guide-head h1{margin:10px 0 8px}
+.guide-meta{color:var(--muted);font-size:13px}.guide-meta a{color:var(--green);text-decoration:underline}
+.guide-hero{position:relative;aspect-ratio:16/10;margin:18px 0 22px;overflow:hidden;background:var(--paper-deep)}.guide-hero img{object-fit:cover}
+.guide-intro{font:19px/1.6 var(--serif);color:var(--ink)}
+.guide-page article h2{margin:30px 0 10px;font:500 26px/1.25 var(--serif)}
+.guide-page article p,.guide-page article li{font-size:16px;line-height:1.75;color:#3c3b55}
+.guide-page article ul{padding-left:20px}.guide-page article li{margin:6px 0}
+.guide-cta{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;margin:36px 0;padding:18px 20px;background:var(--white);border:1px solid var(--line)}
+.guide-cta strong{display:block;font:19px var(--serif)}.guide-cta span{color:var(--muted);font-size:13px}
+.guide-more h2{font:500 22px var(--serif)}.guide-more a{color:var(--green);text-decoration:underline;line-height:2}
+.about-text{font-size:16px;line-height:1.8;color:#3c3b55}
+.about-fact{padding:10px 14px;border-left:3px solid var(--amber);background:var(--white);font-size:14px}
+.about-h2{margin:34px 0 12px;font:500 26px/1.25 var(--serif)}
+.about-steps,.about-list{padding-left:20px;font-size:15px;line-height:1.75;color:#3c3b55}.about-steps li,.about-list li{margin:8px 0}
+.about-details{display:grid;gap:8px;margin:0}.about-details div{display:grid;grid-template-columns:150px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.about-details dt{color:var(--muted);font-size:13px}.about-details dd{margin:0}.about-details a{color:var(--green);text-decoration:underline}
+.process-video{position:relative;aspect-ratio:16/9;background:#000}.process-video iframe,.process-video video{position:absolute;inset:0;width:100%;height:100%;border:0}
+@media(max-width:520px){.about-details div{grid-template-columns:1fr;gap:2px}}
+/* Footer gifting-reminder sign-up (audit CK-46) */
+.reminder-signup{display:grid;gap:10px;max-width:640px;margin:0 0 28px;padding:20px 0 0;border-top:1px solid #3a3970}.reminder-signup .footer-heading{margin:0}.reminder-note,.reminder-done{margin:0;color:#c9c7e3;font-size:13px}.reminder-fields{display:grid;grid-template-columns:1fr 1fr;gap:8px}.reminder-fields input{min-height:44px;padding:9px 11px;border:1px solid #4a4985;background:#2a2966;color:#fff;font-size:14px}.reminder-fields input::placeholder{color:#b9b7d6}.reminder-consent{display:flex;gap:9px;align-items:flex-start;color:#dcdbf0;font-size:12px;line-height:1.6}.reminder-consent input{margin-top:3px;width:18px;height:18px;flex:none}.reminder-consent a{color:#f2a93b}.reminder-signup .button{justify-self:start;border-color:#f2a93b;background:#f2a93b;color:#1f1e52;min-height:44px}.reminder-error{margin:0;color:#ffc2b0;font-size:13px}
+@media(max-width:680px){.reminder-fields{grid-template-columns:1fr}}
+/* Studio dashboard (audit CK-31) */
+.studio-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:18px 0 22px}.studio-stat{display:grid;gap:4px;padding:14px 16px;background:var(--white);border:1px solid var(--line);color:inherit}.studio-stat strong{font:500 28px/1.1 var(--serif)}.studio-stat span{color:var(--muted);font-size:12px}.studio-stat.alert{border-left:3px solid var(--clay)}.studio-export{display:flex;gap:16px;flex-wrap:wrap;margin:-8px 0 18px;font-size:13px}.cancel-reason{margin:0;color:#8a402f;font-size:13px}
+@media(max-width:680px){.studio-stats{grid-template-columns:1fr 1fr}}
+.account-data{display:grid;gap:10px;margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.account-data h3{margin:0;font:500 20px var(--serif)}.account-data .button{justify-self:start}.account-data .button.danger{border-color:#a3402b;color:#a3402b}.account-data .button.danger:hover{background:#a3402b;color:#fff}
+.studio-cancel{display:grid;gap:5px;margin:10px 0 0;font-size:12px;color:var(--muted)}.studio-cancel input{min-height:40px;padding:8px 10px;border:1px solid var(--line);background:var(--white);font-size:13px}
+.studio-table .audit-change{white-space:normal;max-width:520px;word-break:break-word;font-size:12px}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { Package, UserRound } from "lucide-react";
-import { changePassword, respondToArtworkApproval, submitReview, updateProfile } from "@/app/account/actions";
+import { changePassword, deleteAccount, respondToArtworkApproval, submitReview, updateProfile } from "@/app/account/actions";
 import { PayButton } from "@/app/account/pay-button";
 import { PhotoUpload } from "@/app/account/photo-upload";
 import { signOutAction } from "@/app/auth/actions";
@@ -36,7 +36,14 @@ const messages: Record<string, [string, boolean?]> = {
   "password-mismatch": ["The two passwords don’t match. Please try again.", true],
   "password-same": ["That’s your current password. Please choose a new one.", true],
   "password-error": ["We couldn’t change your password. Please sign out and use “Forgot password?” instead.", true],
+  "delete-confirm": ["To delete your account, type DELETE in the box.", true],
+  "delete-has-orders": ["Your account has orders, which we must keep for tax records. Email us and we’ll delete your photos and anything else we don’t need to keep.", true],
+  "delete-admin": ["Studio admin accounts can’t be deleted from here.", true],
+  "delete-error": ["We couldn’t delete your account just now. Please email us and we’ll do it for you.", true],
 };
+
+/** "akshay kumar" -> "Akshay". */
+const firstName = (name: string) => { const first = name.trim().split(/\s+/)[0] || ""; return first.charAt(0).toUpperCase() + first.slice(1); };
 
 type Approval = { id: string; draft_image_path: string | null; approval_status: string; client_feedback: string | null; created_at: string };
 type OrderItem = { id: string; product_title: string; variant_snapshot: Record<string, string> | null; unit_price: number; custom_reference_image_path: string | null; custom_notes: string | null; custom_artwork_approvals: Approval[] | null; reviews: { id: string }[] | null };
@@ -67,7 +74,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   const notice = message ? messages[message] : undefined;
 
   return <main className="account-page">
-    <div className="account-heading"><div className="eyebrow">Your little corner</div><h1>Hello{profile?.display_name ? `, ${profile.display_name.split(" ")[0]}` : ""}.</h1><p>Here’s where your portraits and their stories live.</p>{profile?.role === "admin" && <Link className="text-link" href="/studio">Open the studio</Link>}</div>
+    <div className="account-heading"><div className="eyebrow">Your little corner</div><h1>Hello{profile?.display_name ? `, ${firstName(profile.display_name)}` : ""}.</h1><p>Here’s where your portraits and their stories live.</p>{profile?.role === "admin" && <Link className="text-link" href="/studio">Open the studio</Link>}</div>
     <nav className="account-tabs" aria-label="Your account">
       <Link href="/account" className={showDetails ? "" : "active"} aria-current={showDetails ? undefined : "page"}><Package size={17} /> My orders{orders.length > 0 && <em>{orders.length}</em>}</Link>
       <Link href="/account?section=details" className={showDetails ? "active" : ""} aria-current={showDetails ? "page" : undefined}><UserRound size={17} /> My details</Link>
@@ -113,9 +120,15 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     }) : <div className="orders-empty"><span className="orders-empty-icon"><Package size={30} /></span><h2>No orders yet</h2><p>Your portraits will appear here, with live progress from digital preview to delivery.</p><Link className="button button-clay" href="/#collection">Choose your portrait</Link></div>}</div>}
     {showDetails && <section className="details-card" id="details">
       <div className="details-head"><span className="account-avatar">{(profile?.display_name || user.email || "?").charAt(0).toUpperCase()}</span><div><h2>{profile?.display_name || "Your details"}</h2><p>{user.email || user.phone}</p></div></div>
-      <form action={updateProfile} className="details-form"><div className="field"><label htmlFor="profile-name">Full name</label><input id="profile-name" name="name" required maxLength={100} defaultValue={profile?.display_name || ""} autoComplete="name" /></div><div className="field"><label htmlFor="profile-phone">Mobile number</label><input id="profile-phone" name="phone" type="tel" defaultValue={profile?.phone || ""} autoComplete="tel" /></div><div className="field"><label htmlFor="profile-email">Email</label><input id="profile-email" value={user.email || ""} disabled readOnly /></div><button className="button button-clay" type="submit">Save details</button></form>
+      <form action={updateProfile} className="details-form"><div className="field"><label htmlFor="profile-name">Full name</label><input id="profile-name" name="name" required maxLength={100} defaultValue={profile?.display_name || ""} autoComplete="name" /></div><div className="field"><label htmlFor="profile-phone">Mobile number</label><input id="profile-phone" name="phone" type="tel" inputMode="tel" pattern="\+?[0-9\s-]{10,16}" placeholder="+91 98765 43210" title="A 10-digit mobile number, with or without +91" defaultValue={profile?.phone || ""} autoComplete="tel" /></div><div className="field"><label htmlFor="profile-email">Email</label><input id="profile-email" value={user.email || ""} disabled readOnly /></div><button className="button button-clay" type="submit">Save details</button></form>
       <details className="password-change"><summary>Change password</summary><p className="auth-footnote">Always sign in with an email code? You don’t need a password. To set one, sign out and use “Forgot password?”.</p><form action={changePassword} className="details-form"><div className="field"><label htmlFor="current-password">Current password</label><PasswordInput id="current-password" name="current" required maxLength={72} autoComplete="current-password" /></div><div className="field"><label htmlFor="new-password">New password</label><PasswordInput id="new-password" name="password" required minLength={8} maxLength={72} autoComplete="new-password" /></div><div className="field"><label htmlFor="confirm-password">Confirm new password</label><PasswordInput id="confirm-password" name="confirm" required minLength={8} maxLength={72} autoComplete="new-password" /></div><button className="button button-outline" type="submit">Update password</button></form></details>
-      <p className="fine-print align-left">To delete your account and photos, email craftkiya.support@gmail.com.</p>
+      <section className="account-data" aria-labelledby="your-data"><h3 id="your-data">Your data</h3>
+        <p className="fine-print align-left">Download a copy of your details, orders and reviews as a file.</p>
+        <a className="button button-outline" href="/account/export" download>Download my data</a>
+        <details className="password-change"><summary>Delete my account</summary>{orders.length > 0
+          ? <p className="auth-footnote">Your account has orders, which we must keep for tax records. Email <a className="text-link" href="mailto:craftkiya.support@gmail.com">craftkiya.support@gmail.com</a> and we’ll delete your photos and any details we don’t need to keep.</p>
+          : <form action={deleteAccount} className="details-form"><p className="auth-footnote">This permanently deletes your account and any photos you uploaded. It can’t be undone.</p><div className="field"><label htmlFor="delete-confirm">Type DELETE to confirm</label><input id="delete-confirm" name="confirm" required autoComplete="off" pattern="[Dd][Ee][Ll][Ee][Tt][Ee]" /></div><button className="button button-outline danger" type="submit">Delete my account</button></form>}</details>
+      </section>
     </section>}
     <form action={signOutAction} className="account-signout-row"><button className="text-link" type="submit">Sign out</button></form>
   </main>;

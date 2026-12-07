@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { moderateReview } from "@/app/studio/reviews/actions";
+import { ConfirmButton } from "@/components/confirm-button";
 import { requireAdmin } from "@/lib/auth";
 import { publicStorageUrl } from "@/lib/supabase/public";
 
@@ -18,7 +19,7 @@ export default async function StudioReviewsPage({ searchParams }: { searchParams
     .order("created_at", { ascending: false })
     .limit(100);
   const reviews = (data || []) as unknown as Review[];
-  const action = (review: Review, value: string, label: string, className = "button button-outline") => <form action={moderateReview}><input type="hidden" name="id" value={review.id} /><input type="hidden" name="filter" value={filter} /><input type="hidden" name="action" value={value} /><button className={className} type="submit">{label}</button></form>;
+  const action = (review: Review, value: string, label: string, className = "button button-outline") => <form action={moderateReview}><input type="hidden" name="id" value={review.id} /><input type="hidden" name="filter" value={filter} /><input type="hidden" name="action" value={value} />{value === "delete" ? <ConfirmButton className={className} message="Delete this review and its photos? This can’t be undone.">{label}</ConfirmButton> : <button className={className} type="submit">{label}</button>}</form>;
 
   return <main className="studio-page">
     <div className="studio-heading"><div className="eyebrow">Review moderation</div><h1>Reviews</h1><p>Only reviews from delivered orders can be submitted. Approved reviews appear on the site and in product rich results.</p></div>
