@@ -41,6 +41,11 @@ function normalizePhone(value: string) {
   return null;
 }
 
+/** Why an email could not be sent: Supabase's own rate limit, or the mail server refusing it (e.g. a revoked SMTP password). */
+function sendFailure(error: { message?: string; status?: number }) {
+  return error.status === 429 || error.message?.toLowerCase().includes("rate") ? "rate-limit" : "code-send-failed";
+}
+
 export async function signInAction(formData: FormData) {
   const next = nextFrom(formData);
   if (!getSupabaseConfig()) loginRedirect("setup", "signin", next);
@@ -52,8 +57,8 @@ export async function signInAction(formData: FormData) {
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error?.message?.toLowerCase().includes("confirm")) {
     // Account exists but was never verified: send a fresh code and show the code screen.
-    await supabase.auth.resend({ type: "signup", email });
-    loginRedirect("unconfirmed", "verify", next, email);
+    const { error: resendError } = await supabase.auth.resend({ type: "signup", email });
+    loginRedirect(resendError ? sendFailure(resendError) : "unconfirmed", "verify", next, email);
   }
   if (error || !data.user) loginRedirect("signin", "signin", next);
   await redirectForRole(data.user.id, next);
@@ -75,7 +80,7 @@ export async function signUpAction(formData: FormData) {
     password,
     options: { data: { display_name: name, phone }, emailRedirectTo: `${siteUrl}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}` },
   });
-  if (error) loginRedirect(error.message.toLowerCase().includes("rate") ? "rate-limit" : "signup", "signup", next);
+  if (error) loginRedirect(error.message.toLowerCase().includes("rate") || error.status === 429 ? "rate-limit" : error.status && error.status >= 500 ? "code-send-failed" : "signup", "signup", next);
   if (data.session && data.user) await redirectForRole(data.user.id, next);
   loginRedirect("code-sent", "verify", next, email);
 }
@@ -96,7 +101,7 @@ export async function sendEmailCodeAction(formData: FormData) {
     email,
     options: { shouldCreateUser: true, emailRedirectTo: `${siteUrl}/auth/callback${next ? `?next=${encodeURIComponent(next)}` : ""}` },
   });
-  if (error) loginRedirect(error.message.toLowerCase().includes("rate") || error.status === 429 ? "rate-limit" : "code-send-failed", "code", next, email);
+  if (error) loginRedirect(sendFailure(error), "code", next, email);
   loginRedirect("email-code-sent", "code-verify", next, email);
 }
 
@@ -133,7 +138,7 @@ export async function resendSignupCodeAction(formData: FormData) {
   if (!(await withinRateLimit("email", email))) loginRedirect("rate-limit", "verify", next, email);
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.resend({ type: "signup", email, options: { emailRedirectTo: `${siteUrl}/auth/callback` } });
-  loginRedirect(error ? "rate-limit" : "code-resent", "verify", next, email);
+  loginRedirect(error ? sendFailure(error) : "code-resent", "verify", next, email);
 }
 
 /** Sends a password-reset email containing a 6-digit code (and a link, for email apps that show it). */
@@ -146,7 +151,8 @@ export async function forgotPasswordAction(formData: FormData) {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl}/auth/callback?next=${encodeURIComponent("/login?mode=new-password")}` });
   // Same reply whether or not the account exists, so the form can't be used to check emails.
-  loginRedirect(error?.message?.toLowerCase().includes("rate") ? "rate-limit" : "reset-sent", "reset", next, email);
+  // A missing account still shows "sent" (no account probing); only rate limits and mail-server failures are reported.
+  loginRedirect(error && (error.status === 429 || (error.status ?? 0) >= 500 || error.message?.toLowerCase().includes("rate")) ? sendFailure(error) : "reset-sent", "reset", next, email);
 }
 
 /** Code + new password in one step. */

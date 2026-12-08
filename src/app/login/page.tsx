@@ -25,7 +25,7 @@ const messages: Record<string, [string, boolean?]> = {
   "link-expired": ["That reset link has expired. Request a new code below.", true],
   "email-invalid": ["Please enter a valid email address.", true],
   "email-code-sent": ["We’ve emailed you a 6-digit code. It can take a minute to arrive, so check your spam folder too."],
-  "code-send-failed": ["We couldn’t send a code to that email just now. Please check it and try again.", true],
+  "code-send-failed": ["We couldn’t send the email just now. Please try again in a few minutes, or message us on WhatsApp and we’ll help you sign in.", true],
 };
 
 const titles: Record<string, [string, string]> = {
