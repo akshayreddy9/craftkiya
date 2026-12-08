@@ -4,6 +4,8 @@ import { forgotPasswordAction, resendSignupCodeAction, resetPasswordAction, send
 import { PasswordInput } from "@/components/password-input";
 import { getSupabaseConfig } from "@/lib/supabase/env";
 import { safeNextPath } from "@/lib/site";
+import { emailCodesEnabled } from "@/lib/auth-mode";
+import { getSettings, whatsappLink } from "@/lib/settings";
 
 export const metadata: Metadata = { title: "Sign in or create an account", robots: { index: false, follow: false } };
 
@@ -25,7 +27,9 @@ const messages: Record<string, [string, boolean?]> = {
   "link-expired": ["That reset link has expired. Request a new code below.", true],
   "email-invalid": ["Please enter a valid email address.", true],
   "email-code-sent": ["We’ve emailed you a 6-digit code. It can take a minute to arrive, so check your spam folder too."],
-  "code-send-failed": ["We couldn’t send a code to that email just now. Please check it and try again.", true],
+  "signup-failed": ["We couldn’t create your account just now. Please try again in a minute.", true],
+  "codes-paused": ["Email codes are paused for a few days. Please sign in with your email and password, or create an account: it takes a few seconds and needs no code."],
+  "code-send-failed": ["We couldn’t send the email just now. Please try again in a few minutes, or message us on WhatsApp and we’ll help you sign in.", true],
 };
 
 const titles: Record<string, [string, string]> = {
@@ -42,8 +46,12 @@ const titles: Record<string, [string, string]> = {
 export default async function LoginPage({ searchParams }: { searchParams: Promise<{ message?: string; next?: string; mode?: string; email?: string }> }) {
   const { message, next: rawNext, mode: rawMode, email: rawEmail } = await searchParams;
   const next = rawNext ? safeNextPath(rawNext) : "";
-  // Shoppers on their way to checkout start with the password-free email code.
-  const mode = rawMode && rawMode in titles ? rawMode : next.startsWith("/checkout") ? "code" : "signin";
+  const codes = emailCodesEnabled();
+  // Shoppers on their way to checkout start with the password-free email code (while email codes are on).
+  const requested = rawMode && rawMode in titles ? rawMode : next.startsWith("/checkout") && codes ? "code" : "signin";
+  // With email codes paused, every code screen falls back to password sign-in; "forgot" explains what to do.
+  const mode = !codes && ["code", "code-verify", "verify", "reset"].includes(requested) ? "signin" : requested;
+  const whatsapp = codes ? "" : whatsappLink(await getSettings());
   const email = (rawEmail || "").slice(0, 254);
   const configured = Boolean(getSupabaseConfig());
   const notice = message ? messages[message] : undefined;
@@ -63,7 +71,9 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
     <div className="auth-card">
       <div className="auth-card-head">
         <h1>{title}</h1>
-        <p>{(mode === "signin" || mode === "code") && next.startsWith("/checkout") ? "Your bag is saved. Enter your email and we’ll send a 6-digit code: no password or sign-up form needed." : subtitle}</p>
+        <p>{mode === "code" && next.startsWith("/checkout") ? "Your bag is saved. Enter your email and we’ll send a 6-digit code: no password or sign-up form needed."
+          : (mode === "signin" || mode === "signup") && next.startsWith("/checkout") && !codes ? "Your bag is saved. Sign in, or create an account in a few seconds to continue."
+          : mode === "forgot" && !codes ? "Password reset by email is paused for a few days." : subtitle}</p>
       </div>
       {(mode === "signin" || mode === "signup") && <nav className="auth-tabs" aria-label="Sign in or create an account">
         <Link href={href("signin")} className={mode === "signin" ? "active" : ""} aria-current={mode === "signin" ? "page" : undefined}>Sign in</Link>
@@ -76,7 +86,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <div className="field"><label htmlFor="signin-email">Email</label><input id="signin-email" name="email" type="email" autoComplete="email" inputMode="email" required defaultValue={email} /></div>
         <div className="field"><label htmlFor="signin-password">Password <Link className="field-link" href={href("forgot")}>Forgot password?</Link></label><PasswordInput id="signin-password" name="password" autoComplete="current-password" required /></div>
         <button className="button button-clay" type="submit" disabled={!configured}>Sign in</button>
-        <Link className="button button-outline auth-alt" href={href("code")}>Email me a code instead</Link>
+        {codes && <Link className="button button-outline auth-alt" href={href("code")}>Email me a code instead</Link>}
         <p className="auth-switch">New here? <Link href={href("signup")}>Create an account</Link></p>
       </form>}
 
@@ -118,7 +128,13 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <form action={resendSignupCodeAction} className="auth-inline">{hidden}<input type="hidden" name="email" value={email} /><span>Didn’t get it?</span><button className="text-link" type="submit" disabled={!email}>Resend code</button></form>
       </>}
 
-      {mode === "forgot" && <form action={forgotPasswordAction} className="auth-form">
+      {mode === "forgot" && !codes && <div className="auth-form">
+        <p>Message us on WhatsApp from the number on your account and we’ll reset your password for you, usually within a few hours.</p>
+        <a className="button button-clay" href={whatsapp} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
+        <p className="auth-switch"><Link href={href("signin")}>Back to sign in</Link></p>
+      </div>}
+
+      {mode === "forgot" && codes && <form action={forgotPasswordAction} className="auth-form">
         {hidden}
         <div className="field"><label htmlFor="forgot-email">Email</label><input id="forgot-email" name="email" type="email" autoComplete="email" inputMode="email" required defaultValue={email} /></div>
         <button className="button button-clay" type="submit">Send reset code</button>
